@@ -60,6 +60,14 @@ packages/tokens     Design tokens (Direction A) for web (CSS) and mobile (TS)
 
 Copy `.env.example` to `.env`. For staging/production set `DATABASE_URL` (any Postgres 15+), `SESSION_SECRET`, and `NEXT_PUBLIC_SITE_URL`, then run `pnpm db:migrate` before starting.
 
+## Deploy (Vercel + Neon Postgres)
+
+1. On [vercel.com/new](https://vercel.com/new), import `emmjaymedia/pebbles-academy` and set **Root Directory** to `apps/web`. Leave the build settings alone — `apps/web/vercel.json` handles install, migrations + seed, and the build.
+2. In the project, open **Storage → Create Database → Neon (Postgres)**, choose a region near Frankfurt, and connect it to all environments. This adds `DATABASE_URL` automatically.
+3. Add `NEXT_PUBLIC_SITE_URL` (your Vercel URL) under **Settings → Environment Variables**, then **Redeploy**.
+
+Every deploy applies new migrations and seeds an empty database. Functions run in `fra1` (Frankfurt), the closest Vercel region to West Africa and the Gulf. Without `SMS_MODE=live` and `PAYMENTS_MODE=live`, the preview shows sign-in codes on screen and payments run in test mode.
+
 ## Status
 
 Built: public website (W01–W08), sign-up/log-in/onboarding, learning path, lesson player (choose, order, concept steps, hints, theory, “Why?”, retry-at-end, report a problem), lesson completion with XP and streaks, explore/search, my learning, cohort seat holds, profile, settings, plans and checkout (test mode).

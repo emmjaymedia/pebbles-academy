@@ -24,7 +24,12 @@ export function pgliteDir(): string {
   return process.env.PGLITE_DIR ? resolve(process.env.PGLITE_DIR) : join(workspaceRoot(), ".data", "pglite");
 }
 
-export const usingPglite = () => !process.env.DATABASE_URL;
+/** DATABASE_URL, or POSTGRES_URL as set by Vercel's Neon / Postgres integrations. */
+export function databaseUrl(): string | undefined {
+  return process.env.DATABASE_URL || process.env.POSTGRES_URL || undefined;
+}
+
+export const usingPglite = () => !databaseUrl();
 
 type Holder = { db?: Db; pglite?: PGlite; sql?: ReturnType<typeof postgres> };
 const g = globalThis as unknown as { __pebblesDb?: Holder };
@@ -37,11 +42,15 @@ const holder: Holder = (g.__pebblesDb ??= {});
  */
 export function getDb(): Db {
   if (holder.db) return holder.db;
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (url) {
-    holder.sql = postgres(url, { max: 10, prepare: false });
+    // prepare:false keeps us compatible with poolers such as Neon's and PgBouncer.
+    holder.sql = postgres(url, { max: process.env.VERCEL ? 3 : 10, prepare: false, idle_timeout: 20 });
     holder.db = drizzlePostgres(holder.sql, { schema });
   } else {
+    if (process.env.VERCEL) {
+      throw new Error("DATABASE_URL is not set. Add a Postgres database (e.g. Neon) and set DATABASE_URL.");
+    }
     const dir = pgliteDir();
     mkdirSync(dir, { recursive: true });
     holder.pglite = new PGlite(dir);
