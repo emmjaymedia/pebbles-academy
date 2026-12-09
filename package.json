@@ -1,0 +1,20 @@
+{
+  "name": "pebbles",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm db:setup && pnpm --filter @pebbles/web run dev",
+    "build": "pnpm --filter @pebbles/web run build",
+    "start": "pnpm --filter @pebbles/web run start",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @pebbles/db run generate",
+    "db:migrate": "pnpm --filter @pebbles/db run migrate",
+    "db:seed": "pnpm --filter @pebbles/db run seed",
+    "db:reset": "pnpm --filter @pebbles/db run reset",
+    "db:setup": "pnpm --filter @pebbles/db run setup"
+  }
+}

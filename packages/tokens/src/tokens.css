@@ -1,0 +1,68 @@
+/* Pebbles design tokens — Direction A. Imported by apps/web/app/globals.css (Tailwind v4). */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #fbf7f1;
+  --color-section: #f5efe5;
+  --color-section-2: #f3ece2;
+  --color-surface: #ffffff;
+  --color-ink: #1e1a2b;
+  --color-ink-2: #3a3548;
+  --color-muted: #6e6880;
+  --color-subtle: #b5aebf;
+  --color-line: #e6ded0;
+  --color-line-soft: #eee7db;
+  --color-edge: #e2d9c8;
+  --color-night: #15121e;
+
+  --color-action: #6b3fe0;
+  --color-action-edge: #4c25b5;
+  --color-action-soft: #efe9ff;
+  --color-action-tint: #e6dcff;
+
+  --color-success: #21b57c;
+  --color-success-edge: #128a5b;
+  --color-success-soft: #e1f6ec;
+
+  --color-danger: #e5484d;
+  --color-danger-edge: #b8323a;
+  --color-danger-soft: #ffe1e2;
+
+  --color-xp: #ffb627;
+  --color-xp-edge: #e08f00;
+  --color-streak: #ff6b4a;
+  --color-info: #3aa0ff;
+  --color-info-soft: #e0f0ff;
+  --color-warm-soft: #ffe5de;
+
+  --color-design-tile: #e6dcff;
+  --color-design: #8c66ff;
+  --color-networking-tile: #ddeeff;
+  --color-networking: #3aa0ff;
+  --color-ai-tile: #d8f3e6;
+  --color-ai: #21b57c;
+  --color-security-tile: #ffdcdc;
+  --color-security: #f25358;
+  --color-brand-tile: #ffe3dc;
+  --color-brand: #ff6b4a;
+
+
+  --shadow-e1: 0 1px 0 0 #e9e1d3, 0 6px 16px -6px rgb(30 26 43 / 0.1);
+  --shadow-e2: 0 2px 0 0 #e6ddcd, 0 14px 30px -12px rgb(30 26 43 / 0.16);
+  --shadow-e3: 0 3px 0 0 #e2d9c8, 0 24px 48px -16px rgb(30 26 43 / 0.22);
+  --shadow-press-action: 0 4px 0 0 #4c25b5;
+  --shadow-press-neutral: 0 3px 0 0 #e2d9c8;
+  --shadow-press-success: 0 4px 0 0 #128a5b;
+  --shadow-press-danger: 0 4px 0 0 #b8323a;
+
+  --tracking-display: -0.035em;
+  --tracking-title: -0.02em;
+}
+
+/* Radii live outside @theme so Tailwind's rounded-* scale keeps its defaults. */
+:root {
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+}
