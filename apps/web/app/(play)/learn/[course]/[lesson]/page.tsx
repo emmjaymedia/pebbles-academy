@@ -5,22 +5,36 @@ import { Hourglass, Lock, X } from "lucide-react";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { LessonStudy } from "@/components/lesson/LessonStudy";
 import { getUser, requireUser } from "@/lib/auth";
-import { isOpenFormat } from "@/lib/access";
-import { getPath, hasPlus, lessonBySlugs, publicQuestion } from "@/lib/learning";
+import { guestMode, isOpenFormat, lessonReady } from "@/lib/access";
+import {
+  getPath,
+  hasPlus,
+  lessonBySlugs,
+  publicQuestion,
+} from "@/lib/learning";
 
 type P = Promise<{ course: string; lesson: string }>;
 type SP = Promise<{ step?: string }>;
 
-type HasContent = { questionCount: number; videoUrl: string | null; reading: string | null };
-const hasContent = (l: HasContent) => l.questionCount > 0 || !!l.videoUrl || !!l.reading;
-
-export async function generateMetadata({ params }: { params: P }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: P;
+}): Promise<Metadata> {
   const { course, lesson } = await params;
   const found = await lessonBySlugs(course, lesson);
-  return { title: found ? `${found.lesson.title} · ${found.course.title}` : "Lesson" };
+  return {
+    title: found ? `${found.lesson.title} · ${found.course.title}` : "Lesson",
+  };
 }
 
-export default async function LessonPage({ params, searchParams }: { params: P; searchParams: SP }) {
+export default async function LessonPage({
+  params,
+  searchParams,
+}: {
+  params: P;
+  searchParams: SP;
+}) {
   const { course: courseSlug, lesson: lessonSlug } = await params;
   const { step } = await searchParams;
   const here = `/learn/${courseSlug}/${lessonSlug}`;
@@ -30,7 +44,8 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
   // Testing mode: bite-size courses are open to everyone, signed in or not.
   const open = isOpenFormat(course.format);
   const user = open ? await getUser() : await requireUser(here);
-  const pathHref = user ? `/learn/${course.slug}` : `/courses/${course.slug}`;
+  const pathHref =
+    user && !guestMode() ? `/learn/${course.slug}` : `/courses/${course.slug}`;
 
   if (!open && !lesson.isFree && !(user && (await hasPlus(user.id)))) {
     return (
@@ -39,20 +54,30 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
         icon={<Lock className="size-9" aria-hidden />}
         title="This lesson is part of Academy Plus"
         body={`You’ve finished the free lessons in ${course.title}. Upgrade to keep going — every course, certificates and offline downloads.`}
-        cta={{ href: `/plans?from=${encodeURIComponent(here)}`, label: "See plans" }}
+        cta={{
+          href: `/plans?from=${encodeURIComponent(here)}`,
+          label: "See plans",
+        }}
       />
     );
   }
 
   const study = !!(lesson.videoUrl || lesson.reading);
-  if (!questions.length && !study) {
+  if (
+    !lessonReady({
+      kind: lesson.kind,
+      videoUrl: lesson.videoUrl,
+      reading: lesson.reading,
+      questionCount: questions.length,
+    })
+  ) {
     return (
       <Gate
         exit={pathHref}
         icon={<Hourglass className="size-9" aria-hidden />}
-        title="This lesson is being finished"
-        body="Our instructors are still building this one. We’ll let you know as soon as it’s ready — meanwhile, keep going with the rest of the path."
-        cta={{ href: pathHref, label: "Back to the path" }}
+        title="Coming soon"
+        body="Stay tuned."
+        cta={{ href: pathHref, label: "Back to the course" }}
       />
     );
   }
@@ -62,9 +87,10 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
   const idx = all.findIndex((l) => l.id === lesson.id);
   const later = all.slice(idx + 1);
   // The next lesson in course order that has something to learn (lessons still being made are skipped).
-  const next = later.find((l) => hasContent(l) && !l.needsPlus);
+  const next = later.find((l) => lessonReady(l) && !l.needsPlus);
   const nextHref = next ? `/learn/${course.slug}/${next.slug}` : pathHref;
-  const moduleOf = (id: string) => path?.modules.find((m) => m.lessons.some((l) => l.id === id));
+  const moduleOf = (id: string) =>
+    path?.modules.find((m) => m.lessons.some((l) => l.id === id));
   const nextModule = next ? moduleOf(next.id) : undefined;
   const nextLabel = next
     ? next.kind === "quiz"
@@ -107,17 +133,38 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
   );
 }
 
-function Gate({ exit, icon, title, body, cta }: { exit: string; icon: React.ReactNode; title: string; body: string; cta: { href: string; label: string } }) {
+function Gate({
+  exit,
+  icon,
+  title,
+  body,
+  cta,
+}: {
+  exit: string;
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  cta: { href: string; label: string };
+}) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <header className="flex h-14 items-center px-3 sm:h-[72px] sm:px-10">
-        <Link href={exit} aria-label="Close" className="grid size-11 place-items-center rounded-xl text-muted hover:bg-section">
+        <Link
+          href={exit}
+          aria-label="Close"
+          className="grid size-11 place-items-center rounded-xl text-muted hover:bg-section"
+        >
           <X className="size-6" />
         </Link>
       </header>
-      <main id="main" className="flex flex-1 items-center justify-center px-5 pb-16">
+      <main
+        id="main"
+        className="flex flex-1 items-center justify-center px-5 pb-16"
+      >
         <div className="max-w-[440px] text-center">
-          <span className="mx-auto grid size-20 place-items-center rounded-full bg-action-soft text-action">{icon}</span>
+          <span className="mx-auto grid size-20 place-items-center rounded-full bg-action-soft text-action">
+            {icon}
+          </span>
           <h1 className="t-h3 mt-6 !text-[1.75rem] !font-extrabold">{title}</h1>
           <p className="t-lead mt-3">{body}</p>
           <Link href={cta.href} className="btn btn-primary btn-block mt-8">

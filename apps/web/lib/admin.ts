@@ -18,6 +18,13 @@ function adminEmails(): string[] {
 }
 
 export function isAdmin(user: SessionUser | null | undefined): boolean {
+  return isAdminAccount(user);
+}
+
+/** Admin check for any user record with a role and email. */
+export function isAdminAccount(
+  user: { role: string; email: string | null } | null | undefined,
+): boolean {
   if (!user) return false;
   if (user.role === "admin") return true;
   return !!user.email && adminEmails().includes(user.email.toLowerCase());

@@ -14,11 +14,15 @@ export const siteLinks = [
   { href: "/teach", label: "Teach" },
 ];
 
-export function DesktopLinks() {
+/** In guest mode there's nothing to buy, so the pricing page is hidden. */
+const linksFor = (guest: boolean) =>
+  guest ? siteLinks.filter((l) => l.href !== "/pricing") : siteLinks;
+
+export function DesktopLinks({ guest = false }: { guest?: boolean }) {
   const path = usePathname();
   return (
     <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-      {siteLinks.map((l) => {
+      {linksFor(guest).map((l) => {
         const active = path === l.href || path.startsWith(l.href + "/");
         return (
           <Link
@@ -38,7 +42,13 @@ export function DesktopLinks() {
   );
 }
 
-export function MobileMenu({ signedIn }: { signedIn: boolean }) {
+export function MobileMenu({
+  signedIn,
+  guest = false,
+}: {
+  signedIn: boolean;
+  guest?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -62,9 +72,12 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
         {open ? <X className="size-6" /> : <Menu className="size-6" />}
       </button>
       {open && (
-        <div id="mobile-menu" className="fixed inset-x-0 top-[60px] bottom-0 z-40 overflow-y-auto bg-bg">
+        <div
+          id="mobile-menu"
+          className="fixed inset-x-0 top-[60px] bottom-0 z-40 overflow-y-auto bg-bg"
+        >
           <nav aria-label="Main" className="container-site flex flex-col py-4">
-            {siteLinks.map((l) => (
+            {linksFor(guest).map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -76,13 +89,23 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
                 {l.label}
               </Link>
             ))}
-            <Link href="/help" className="border-b border-line-soft py-4 text-lg font-bold text-ink">
+            <Link
+              href="/help"
+              className="border-b border-line-soft py-4 text-lg font-bold text-ink"
+            >
               Help &amp; FAQ
             </Link>
             <div className="mt-6 flex flex-col gap-3">
               {signedIn ? (
                 <Link href="/home" className="btn btn-primary btn-block">
                   Go to my learning
+                </Link>
+              ) : guest ? (
+                <Link
+                  href="/courses/ui-ux-fundamentals"
+                  className="btn btn-primary btn-block"
+                >
+                  Start learning
                 </Link>
               ) : (
                 <>

@@ -20,7 +20,13 @@ import {
   Zap,
 } from "lucide-react";
 import type { PublicQuestion } from "@/lib/learning";
-import { checkAnswer, completeLesson, reportProblem, type CheckResult, type LessonSummary } from "@/app/actions/lesson";
+import {
+  checkAnswer,
+  completeLesson,
+  reportProblem,
+  type CheckResult,
+  type LessonSummary,
+} from "@/app/actions/lesson";
 import { TapScreen } from "./TapScreen";
 
 type Mode = "lesson" | "try";
@@ -34,7 +40,10 @@ type Props = {
   exitHref: string;
   nextHref: string;
   startXp?: number;
-  topics?: { current: string; options: { id: string; label: string; href: string }[] };
+  topics?: {
+    current: string;
+    options: { id: string; label: string; href: string }[];
+  };
 };
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -42,12 +51,16 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
 export function LessonPlayer(props: Props) {
   const { mode, questions, exitHref } = props;
   const router = useRouter();
-  const [queue, setQueue] = useState<number[]>(() => questions.map((_, i) => i));
+  const [queue, setQueue] = useState<number[]>(() =>
+    questions.map((_, i) => i),
+  );
   const [pos, setPos] = useState(0);
   const [retried, setRetried] = useState<Set<number>>(new Set());
   const q = questions[queue[pos]!]!;
   const [choice, setChoice] = useState<number | null>(null);
-  const [order, setOrder] = useState<number[]>(() => q.options.map((_, i) => i));
+  const [order, setOrder] = useState<number[]>(() =>
+    q.options.map((_, i) => i),
+  );
   const [tap, setTap] = useState<[number, number] | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [hint, setHint] = useState(false);
@@ -62,6 +75,8 @@ export function LessonPlayer(props: Props) {
   const [xp, setXp] = useState(props.startXp ?? 0);
   const startedAt = useRef(Date.now());
   const correctCount = useRef(0);
+  /** First-try result per question, so a guest's score can be shown without saving anything. */
+  const firstTry = useRef<Record<string, boolean>>({});
 
   // Reset per-question state when the question changes
   useEffect(() => {
@@ -76,16 +91,24 @@ export function LessonPlayer(props: Props) {
   }, [pos]);
 
   const progress = summary ? 100 : Math.round((pos / queue.length) * 100);
-  const canCheck = q.type === "concept" || (q.type === "choose" ? choice !== null : q.type === "tap" ? tap !== null : true);
+  const canCheck =
+    q.type === "concept" ||
+    (q.type === "choose"
+      ? choice !== null
+      : q.type === "tap"
+        ? tap !== null
+        : true);
 
   function check() {
     setError(null);
     if (q.type === "concept") return advance();
-    const response = q.type === "choose" ? choice! : q.type === "tap" ? tap! : order;
+    const response =
+      q.type === "choose" ? choice! : q.type === "tap" ? tap! : order;
     start(async () => {
       try {
         const r = await checkAnswer(q.id, response);
         setResult(r);
+        if (!(q.id in firstTry.current)) firstTry.current[q.id] = r.correct;
         if (r.correct) {
           correctCount.current += 1;
           setXp((x) => x + 10);
@@ -94,7 +117,11 @@ export function LessonPlayer(props: Props) {
           setQueue((qq) => [...qq, qq[pos]!]);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong. Check your connection and try again.");
+        setError(
+          e instanceof Error
+            ? e.message
+            : "Something went wrong. Check your connection and try again.",
+        );
       }
     });
   }
@@ -111,16 +138,26 @@ export function LessonPlayer(props: Props) {
     }
     start(async () => {
       try {
-        const sum = await completeLesson(props.lessonId, Math.round((Date.now() - startedAt.current) / 1000));
+        const sum = await completeLesson(
+          props.lessonId,
+          Math.round((Date.now() - startedAt.current) / 1000),
+          firstTry.current,
+        );
         setSummary(sum);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "We couldn’t save your progress. Try again.");
+        setError(
+          e instanceof Error
+            ? e.message
+            : "We couldn’t save your progress. Try again.",
+        );
       }
     });
   }
 
-  const slotText = q.type === "choose" && choice !== null ? q.options[choice] : null;
-  const correctIdx = result && typeof result.answer === "number" ? result.answer : null;
+  const slotText =
+    q.type === "choose" && choice !== null ? q.options[choice] : null;
+  const correctIdx =
+    result && typeof result.answer === "number" ? result.answer : null;
 
   if (summary) return <Complete summary={summary} {...props} xp={xp} />;
 
@@ -131,17 +168,32 @@ export function LessonPlayer(props: Props) {
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-3 sm:h-[72px] sm:gap-4 sm:px-10">
           <button
             type="button"
-            onClick={() => (mode === "try" ? router.push(exitHref) : setLeave(true))}
+            onClick={() =>
+              mode === "try" ? router.push(exitHref) : setLeave(true)
+            }
             aria-label="Close lesson"
             className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-section hover:text-ink"
           >
             <X className="size-6" />
           </button>
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Lesson progress">
-            <div className="h-full rounded-full bg-action transition-[width] duration-500" style={{ width: `${Math.max(progress, 4)}%` }} />
+          <div
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-line-soft"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Lesson progress"
+          >
+            <div
+              className="h-full rounded-full bg-action transition-[width] duration-500"
+              style={{ width: `${Math.max(progress, 4)}%` }}
+            />
           </div>
           {mode === "lesson" ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[0.9375rem] font-bold" aria-label={`${xp} XP`}>
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[0.9375rem] font-bold"
+              aria-label={`${xp} XP`}
+            >
               <Zap className="size-[18px] fill-xp text-xp" aria-hidden /> {xp}
             </span>
           ) : (
@@ -159,7 +211,10 @@ export function LessonPlayer(props: Props) {
                 <MoreHorizontal className="size-6" />
               </button>
               {menu && (
-                <div className="card-md absolute right-0 top-12 z-30 w-56 p-1.5 shadow-e3" role="menu">
+                <div
+                  className="card-md absolute right-0 top-12 z-30 w-56 p-1.5 shadow-e3"
+                  role="menu"
+                >
                   <button
                     role="menuitem"
                     className="w-full rounded-lg px-3 py-2.5 text-left font-medium hover:bg-section"
@@ -170,7 +225,11 @@ export function LessonPlayer(props: Props) {
                   >
                     Report a problem
                   </button>
-                  <button role="menuitem" className="w-full rounded-lg px-3 py-2.5 text-left font-medium hover:bg-section" onClick={() => router.push(exitHref)}>
+                  <button
+                    role="menuitem"
+                    className="w-full rounded-lg px-3 py-2.5 text-left font-medium hover:bg-section"
+                    onClick={() => router.push(exitHref)}
+                  >
                     Back to path
                   </button>
                 </div>
@@ -186,38 +245,71 @@ export function LessonPlayer(props: Props) {
           {props.topics ? (
             <TopicRow topics={props.topics} />
           ) : (
-            q.overline && <p className="t-overline !text-[#8c66ff]">{q.overline}</p>
+            q.overline && (
+              <p className="t-overline !text-[#8c66ff]">{q.overline}</p>
+            )
           )}
-          <h1 className={clsx("mt-2 font-bold tracking-[-0.02em]", q.type === "concept" ? "text-[1.75rem] leading-tight" : "text-[1.375rem] leading-snug sm:text-2xl")}>
+          <h1
+            className={clsx(
+              "mt-2 font-bold tracking-[-0.02em]",
+              q.type === "concept"
+                ? "text-[1.75rem] leading-tight"
+                : "text-[1.375rem] leading-snug sm:text-2xl",
+            )}
+          >
             {renderPrompt(q.prompt)}
           </h1>
-          {q.body && q.type !== "concept" && <p className="mt-2 text-[0.9375rem] text-muted">{q.body}</p>}
+          {q.body && q.type !== "concept" && (
+            <p className="mt-2 text-[0.9375rem] text-muted">{q.body}</p>
+          )}
 
           {q.type === "concept" && (
             <div className="mt-5 space-y-5">
               {q.mock && <MockCard mock={q.mock} />}
-              <p className="text-[1.0625rem] leading-relaxed text-ink-2">{q.body}</p>
+              <p className="text-[1.0625rem] leading-relaxed text-ink-2">
+                {q.body}
+              </p>
               {q.theory && (
                 <p className="flex gap-3 rounded-2xl bg-[#FFF1D6] p-4 text-[0.9375rem] text-ink-2">
-                  <Lightbulb className="mt-0.5 size-5 shrink-0 text-xp-edge" aria-hidden /> {q.theory}
+                  <Lightbulb
+                    className="mt-0.5 size-5 shrink-0 text-xp-edge"
+                    aria-hidden
+                  />{" "}
+                  {q.theory}
                 </p>
               )}
             </div>
           )}
 
-          {q.mock && q.type !== "concept" && <MockCard mock={q.mock} slot={slotText} className="mt-5" />}
+          {q.mock && q.type !== "concept" && (
+            <MockCard mock={q.mock} slot={slotText} className="mt-5" />
+          )}
 
           {q.theory && q.type !== "concept" && (
             <div className="mt-4">
-              <button type="button" onClick={() => setTheory((t) => !t)} aria-expanded={theory} className="inline-flex items-center gap-1.5 text-[0.9375rem] font-bold text-action">
-                <BookOpen className="size-4" aria-hidden /> {theory ? "Hide theory" : "View theory"}
+              <button
+                type="button"
+                onClick={() => setTheory((t) => !t)}
+                aria-expanded={theory}
+                className="inline-flex items-center gap-1.5 text-[0.9375rem] font-bold text-action"
+              >
+                <BookOpen className="size-4" aria-hidden />{" "}
+                {theory ? "Hide theory" : "View theory"}
               </button>
-              {theory && <p className="mt-2 rounded-xl bg-action-soft p-3 text-[0.9375rem] text-ink-2">{q.theory}</p>}
+              {theory && (
+                <p className="mt-2 rounded-xl bg-action-soft p-3 text-[0.9375rem] text-ink-2">
+                  {q.theory}
+                </p>
+              )}
             </div>
           )}
 
           {q.type === "choose" && (
-            <div role="radiogroup" aria-label="Answers" className="mt-5 space-y-3">
+            <div
+              role="radiogroup"
+              aria-label="Answers"
+              className="mt-5 space-y-3"
+            >
               {q.options.map((opt, i) => {
                 const picked = choice === i;
                 const isRight = result && correctIdx === i;
@@ -246,14 +338,30 @@ export function LessonPlayer(props: Props) {
                     <span
                       className={clsx(
                         "grid size-8 shrink-0 place-items-center rounded-lg text-[0.875rem] font-bold",
-                        isRight ? "bg-success text-white" : isWrong ? "bg-danger text-white" : picked ? "bg-action text-white" : "bg-section text-ink",
+                        isRight
+                          ? "bg-success text-white"
+                          : isWrong
+                            ? "bg-danger text-white"
+                            : picked
+                              ? "bg-action text-white"
+                              : "bg-section text-ink",
                       )}
                     >
                       {LETTERS[i]}
                     </span>
                     <span className="flex-1">{opt}</span>
-                    {isRight && <Check className="size-5 text-success" aria-label="Correct answer" />}
-                    {isWrong && <X className="size-5 text-danger" aria-label="Your answer" />}
+                    {isRight && (
+                      <Check
+                        className="size-5 text-success"
+                        aria-label="Correct answer"
+                      />
+                    )}
+                    {isWrong && (
+                      <X
+                        className="size-5 text-danger"
+                        aria-label="Your answer"
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -268,19 +376,43 @@ export function LessonPlayer(props: Props) {
               tap={tap}
               onTap={setTap}
               locked={!!result}
-              answer={result ? (Array.isArray(result.answer) ? result.answer : null) : undefined}
+              answer={
+                result
+                  ? Array.isArray(result.answer)
+                    ? result.answer
+                    : null
+                  : undefined
+              }
             />
           )}
 
-          {q.type === "order" && <OrderList options={q.options} order={order} setOrder={setOrder} locked={!!result} result={result} />}
+          {q.type === "order" && (
+            <OrderList
+              options={q.options}
+              order={order}
+              setOrder={setOrder}
+              locked={!!result}
+              result={result}
+            />
+          )}
 
           {hint && q.hint && !result && (
-            <p className="mt-5 flex gap-3 rounded-2xl bg-[#FFF1D6] p-4 text-[0.9375rem]" role="note">
-              <Lightbulb className="mt-0.5 size-5 shrink-0 text-xp-edge" aria-hidden /> {q.hint}
+            <p
+              className="mt-5 flex gap-3 rounded-2xl bg-[#FFF1D6] p-4 text-[0.9375rem]"
+              role="note"
+            >
+              <Lightbulb
+                className="mt-0.5 size-5 shrink-0 text-xp-edge"
+                aria-hidden
+              />{" "}
+              {q.hint}
             </p>
           )}
           {error && (
-            <p role="alert" className="mt-5 rounded-xl bg-danger-soft px-4 py-3 text-[0.9375rem] font-medium text-danger-edge">
+            <p
+              role="alert"
+              className="mt-5 rounded-xl bg-danger-soft px-4 py-3 text-[0.9375rem] font-medium text-danger-edge"
+            >
               {error}
             </p>
           )}
@@ -292,13 +424,32 @@ export function LessonPlayer(props: Props) {
         <div
           role="status"
           aria-live="polite"
-          className={clsx("sticky bottom-0 border-t", result.correct ? "border-success/20 bg-success-soft" : "border-danger/20 bg-danger-soft")}
+          className={clsx(
+            "sticky bottom-0 border-t",
+            result.correct
+              ? "border-success/20 bg-success-soft"
+              : "border-danger/20 bg-danger-soft",
+          )}
         >
           <div className="mx-auto max-w-[680px] px-5 py-5">
             <div className="flex items-center justify-between gap-3">
-              <p className={clsx("flex items-center gap-2.5 text-xl font-bold", result.correct ? "text-success-edge" : "text-danger")}>
-                <span className={clsx("grid size-8 place-items-center rounded-full text-white", result.correct ? "bg-success" : "bg-danger")}>
-                  {result.correct ? <Check className="size-5" strokeWidth={3} /> : <X className="size-5" strokeWidth={3} />}
+              <p
+                className={clsx(
+                  "flex items-center gap-2.5 text-xl font-bold",
+                  result.correct ? "text-success-edge" : "text-danger",
+                )}
+              >
+                <span
+                  className={clsx(
+                    "grid size-8 place-items-center rounded-full text-white",
+                    result.correct ? "bg-success" : "bg-danger",
+                  )}
+                >
+                  {result.correct ? (
+                    <Check className="size-5" strokeWidth={3} />
+                  ) : (
+                    <X className="size-5" strokeWidth={3} />
+                  )}
                 </span>
                 {result.correct
                   ? q.type === "tap" && result.answer === null
@@ -321,13 +472,20 @@ export function LessonPlayer(props: Props) {
             </p>
             <div className="mt-4 flex gap-3">
               {!result.correct && (result.why || result.explanation) && (
-                <button type="button" className="btn btn-secondary px-5" onClick={() => setWhy(true)}>
+                <button
+                  type="button"
+                  className="btn btn-secondary px-5"
+                  onClick={() => setWhy(true)}
+                >
                   Why?
                 </button>
               )}
               <button
                 type="button"
-                className={clsx("btn flex-1", result.correct ? "btn-success" : "btn-danger")}
+                className={clsx(
+                  "btn flex-1",
+                  result.correct ? "btn-success" : "btn-danger",
+                )}
                 onClick={advance}
                 disabled={pending}
                 autoFocus
@@ -341,35 +499,76 @@ export function LessonPlayer(props: Props) {
         <div className="sticky bottom-0 border-t border-line-soft bg-white">
           <div className="mx-auto flex max-w-[680px] gap-3 px-5 py-4">
             {q.hint && q.type !== "concept" && (
-              <button type="button" className="btn btn-secondary px-5" onClick={() => setHint(true)} disabled={hint}>
+              <button
+                type="button"
+                className="btn btn-secondary px-5"
+                onClick={() => setHint(true)}
+                disabled={hint}
+              >
                 <Lightbulb className="size-5 text-xp" aria-hidden /> Hint
               </button>
             )}
-            <button type="button" className="btn btn-primary flex-1" onClick={check} disabled={!canCheck || pending}>
-              {pending ? "Checking…" : q.type === "concept" ? "Continue" : "Check"}
+            <button
+              type="button"
+              className="btn btn-primary flex-1"
+              onClick={check}
+              disabled={!canCheck || pending}
+            >
+              {pending
+                ? "Checking…"
+                : q.type === "concept"
+                  ? "Continue"
+                  : "Check"}
             </button>
           </div>
         </div>
       )}
 
       {why && result && (
-        <Modal onClose={() => setWhy(false)} title={q.type === "choose" && correctIdx !== null ? `Why “${q.options[correctIdx]}” is clearer` : "Why"}>
+        <Modal
+          onClose={() => setWhy(false)}
+          title={
+            q.type === "choose" && correctIdx !== null
+              ? `Why “${q.options[correctIdx]}” is clearer`
+              : "Why"
+          }
+        >
           {result.why ? (
             <ul className="space-y-3">
               {result.why.map((w) => (
-                <li key={w.option} className={clsx("flex items-start gap-3 rounded-2xl p-4", w.correct ? "bg-success-soft" : "bg-bg")}>
-                  {w.correct ? <Check className="mt-0.5 size-5 text-success" aria-hidden /> : <X className="mt-0.5 size-5 text-danger" aria-hidden />}
+                <li
+                  key={w.option}
+                  className={clsx(
+                    "flex items-start gap-3 rounded-2xl p-4",
+                    w.correct ? "bg-success-soft" : "bg-bg",
+                  )}
+                >
+                  {w.correct ? (
+                    <Check className="mt-0.5 size-5 text-success" aria-hidden />
+                  ) : (
+                    <X className="mt-0.5 size-5 text-danger" aria-hidden />
+                  )}
                   <span>
                     <span className="block font-bold">{w.option}</span>
-                    <span className="block text-[0.875rem] text-muted">{w.note}</span>
+                    <span className="block text-[0.875rem] text-muted">
+                      {w.note}
+                    </span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : null}
-          {result.explanation && <p className="mt-4 text-[0.9375rem]">{result.explanation}</p>}
-          {q.theory && <p className="mt-3 text-[0.9375rem] text-muted">{q.theory}</p>}
-          <button type="button" className="btn btn-primary btn-block mt-6" onClick={() => setWhy(false)}>
+          {result.explanation && (
+            <p className="mt-4 text-[0.9375rem]">{result.explanation}</p>
+          )}
+          {q.theory && (
+            <p className="mt-3 text-[0.9375rem] text-muted">{q.theory}</p>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary btn-block mt-6"
+            onClick={() => setWhy(false)}
+          >
             Got it
           </button>
         </Modal>
@@ -377,9 +576,17 @@ export function LessonPlayer(props: Props) {
 
       {leave && (
         <Modal onClose={() => setLeave(false)} title="Leave this lesson?">
-          <p className="text-muted">You’re doing well. If you leave now, your answers in this lesson won’t be saved.</p>
+          <p className="text-muted">
+            You’re doing well. If you leave now, your answers in this lesson
+            won’t be saved.
+          </p>
           <div className="mt-6 flex flex-col gap-3">
-            <button type="button" className="btn btn-primary btn-block" onClick={() => setLeave(false)} autoFocus>
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              onClick={() => setLeave(false)}
+              autoFocus
+            >
               Keep learning
             </button>
             <Link href={exitHref} className="btn btn-ghost btn-block">
@@ -389,7 +596,9 @@ export function LessonPlayer(props: Props) {
         </Modal>
       )}
 
-      {report && <ReportDialog questionId={q.id} onClose={() => setReport(false)} />}
+      {report && (
+        <ReportDialog questionId={q.id} onClose={() => setReport(false)} />
+      )}
     </div>
   );
 }
@@ -400,15 +609,28 @@ function TopicRow({ topics }: { topics: NonNullable<Props["topics"]> }) {
   return (
     <div className="relative mb-5 flex items-center justify-between gap-3">
       <p className="flex items-center gap-2 text-[0.8125rem] text-muted">
-        <span className="tag tag-action !font-bold">{current?.label}</span> 1 min · no sign-up
+        <span className="tag tag-action !font-bold">{current?.label}</span> 1
+        min · no sign-up
       </p>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="py-2.5 text-[0.875rem] font-bold text-action">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="py-2.5 text-[0.875rem] font-bold text-action"
+      >
         Change topic
       </button>
       {open && (
         <div className="card-md absolute right-0 top-11 z-30 w-48 p-1.5 shadow-e3">
           {topics.options.map((o) => (
-            <Link key={o.id} href={o.href} className={clsx("block rounded-lg px-3 py-2.5 font-medium hover:bg-section", o.id === topics.current && "text-action")}>
+            <Link
+              key={o.id}
+              href={o.href}
+              className={clsx(
+                "block rounded-lg px-3 py-2.5 font-medium hover:bg-section",
+                o.id === topics.current && "text-action",
+              )}
+            >
               {o.label}
             </Link>
           ))}
@@ -421,10 +643,24 @@ function TopicRow({ topics }: { topics: NonNullable<Props["topics"]> }) {
 function renderPrompt(p: string) {
   // *word* → emphasis
   const parts = p.split(/(\*[^*]+\*)/g);
-  return parts.map((part, i) => (part.startsWith("*") && part.endsWith("*") ? <em key={i}>{part.slice(1, -1)}</em> : part));
+  return parts.map((part, i) =>
+    part.startsWith("*") && part.endsWith("*") ? (
+      <em key={i}>{part.slice(1, -1)}</em>
+    ) : (
+      part
+    ),
+  );
 }
 
-function MockCard({ mock, slot, className }: { mock: NonNullable<PublicQuestion["mock"]>; slot?: string | null; className?: string }) {
+function MockCard({
+  mock,
+  slot,
+  className,
+}: {
+  mock: NonNullable<PublicQuestion["mock"]>;
+  slot?: string | null;
+  className?: string;
+}) {
   return (
     <div className={clsx("card p-4 sm:p-5", className)}>
       <p className="font-bold">{mock.title}</p>
@@ -440,9 +676,13 @@ function MockCard({ mock, slot, className }: { mock: NonNullable<PublicQuestion[
         <div
           className={clsx(
             "mt-3 grid h-11 place-items-center rounded-xl text-[0.9375rem] font-bold",
-            slot ? "bg-action text-white shadow-[0_3px_0_0_#4c25b5]" : "border-2 border-dashed border-[#8c66ff] bg-action-soft text-action",
+            slot
+              ? "bg-action text-white shadow-[0_3px_0_0_#4c25b5]"
+              : "border-2 border-dashed border-[#8c66ff] bg-action-soft text-action",
           )}
-          aria-label={slot ? `Button preview: ${slot}` : "Empty button — choose a label"}
+          aria-label={
+            slot ? `Button preview: ${slot}` : "Empty button — choose a label"
+          }
         >
           {slot ?? "?"}
         </div>
@@ -489,12 +729,23 @@ function OrderList({
             }}
             className={clsx(
               "flex min-h-14 items-center gap-3 rounded-2xl border-2 bg-white px-3 py-2",
-              right === true ? "border-success bg-success-soft" : right === false ? "border-danger bg-danger-soft" : "border-line shadow-[0_3px_0_0_#e2d9c8]",
+              right === true
+                ? "border-success bg-success-soft"
+                : right === false
+                  ? "border-danger bg-danger-soft"
+                  : "border-line shadow-[0_3px_0_0_#e2d9c8]",
               drag === i && "opacity-50",
             )}
           >
-            {!locked && <GripVertical className="size-5 shrink-0 cursor-grab text-muted" aria-hidden />}
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-section text-[0.8125rem] font-bold text-action">{i + 1}</span>
+            {!locked && (
+              <GripVertical
+                className="size-5 shrink-0 cursor-grab text-muted"
+                aria-hidden
+              />
+            )}
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-section text-[0.8125rem] font-bold text-action">
+              {i + 1}
+            </span>
             <span className="flex-1 font-medium">{options[optIdx]}</span>
             {!locked && (
               <span className="flex gap-1.5">
@@ -518,9 +769,13 @@ function OrderList({
                 </button>
               </span>
             )}
-            {right === true && <Check className="size-5 text-success" aria-hidden />}
+            {right === true && (
+              <Check className="size-5 text-success" aria-hidden />
+            )}
             {right === false && answer && (
-              <span className="text-[0.8125rem] text-danger-edge">→ {options[answer[i]!]}</span>
+              <span className="text-[0.8125rem] text-danger-edge">
+                → {options[answer[i]!]}
+              </span>
             )}
           </li>
         );
@@ -529,7 +784,15 @@ function OrderList({
   );
 }
 
-export function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+export function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -545,7 +808,10 @@ export function Modal({ title, children, onClose }: { title: string; children: R
       className="m-auto mb-0 w-full max-w-none rounded-t-[28px] bg-white p-0 text-ink backdrop:bg-night/45 sm:mb-auto sm:max-w-[520px] sm:rounded-[28px]"
     >
       <div className="px-6 pb-7 pt-3 sm:px-7 sm:pt-7">
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden />
+        <div
+          className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line sm:hidden"
+          aria-hidden
+        />
         <h2 className="t-title mb-4 text-center !text-xl">{title}</h2>
         {children}
       </div>
@@ -553,18 +819,35 @@ export function Modal({ title, children, onClose }: { title: string; children: R
   );
 }
 
-function ReportDialog({ questionId, onClose }: { questionId: string; onClose: () => void }) {
+function ReportDialog({
+  questionId,
+  onClose,
+}: {
+  questionId: string;
+  onClose: () => void;
+}) {
   const [reason, setReason] = useState("The answer is wrong");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
-  const reasons = ["The answer is wrong", "The question is unclear", "Something on screen is broken", "It’s offensive or unsafe"];
+  const reasons = [
+    "The answer is wrong",
+    "The question is unclear",
+    "Something on screen is broken",
+    "It’s offensive or unsafe",
+  ];
   return (
     <Modal title="Report a problem" onClose={onClose}>
       {sent ? (
         <>
-          <p className="text-center text-muted">Thanks — our content team will take a look.</p>
-          <button type="button" className="btn btn-primary btn-block mt-6" onClick={onClose}>
+          <p className="text-center text-muted">
+            Thanks — our content team will take a look.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-block mt-6"
+            onClick={onClose}
+          >
             Back to the lesson
           </button>
         </>
@@ -581,8 +864,17 @@ function ReportDialog({ questionId, onClose }: { questionId: string; onClose: ()
           <fieldset className="space-y-2">
             <legend className="field-label">What’s wrong?</legend>
             {reasons.map((r) => (
-              <label key={r} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-                <input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} className="size-5 accent-[#6b3fe0]" />
+              <label
+                key={r}
+                className="flex items-center gap-3 rounded-xl px-1 py-1.5"
+              >
+                <input
+                  type="radio"
+                  name="reason"
+                  checked={reason === r}
+                  onChange={() => setReason(r)}
+                  className="size-5 accent-[#6b3fe0]"
+                />
                 {r}
               </label>
             ))}
@@ -590,7 +882,13 @@ function ReportDialog({ questionId, onClose }: { questionId: string; onClose: ()
           <label className="field-label mt-4" htmlFor="report-note">
             Tell us more (optional)
           </label>
-          <textarea id="report-note" className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea
+            id="report-note"
+            className="input"
+            rows={3}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
           <button className="btn btn-primary btn-block mt-5" disabled={pending}>
             {pending ? "Sending…" : "Send report"}
           </button>
@@ -600,7 +898,14 @@ function ReportDialog({ questionId, onClose }: { questionId: string; onClose: ()
   );
 }
 
-function Complete({ summary, lessonTitle, courseTitle, nextHref, exitHref, xp }: Props & { summary: LessonSummary; xp: number }) {
+function Complete({
+  summary,
+  lessonTitle,
+  courseTitle,
+  nextHref,
+  exitHref,
+  xp,
+}: Props & { summary: LessonSummary; xp: number }) {
   const confetti = useMemo(
     () => [
       ["#21b57c", "left-[46%] top-[2%] size-5"],
@@ -618,7 +923,11 @@ function Complete({ summary, lessonTitle, courseTitle, nextHref, exitHref, xp }:
     <div className="flex min-h-dvh flex-col bg-bg">
       <header className="border-b border-line-soft bg-white">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-3 sm:h-[72px] sm:px-10">
-          <Link href={exitHref} aria-label="Close" className="grid size-11 place-items-center rounded-xl text-muted hover:bg-section">
+          <Link
+            href={exitHref}
+            aria-label="Close"
+            className="grid size-11 place-items-center rounded-xl text-muted hover:bg-section"
+          >
             <X className="size-6" />
           </Link>
           <div className="h-2.5 flex-1 rounded-full bg-action" aria-hidden />
@@ -628,9 +937,20 @@ function Complete({ summary, lessonTitle, courseTitle, nextHref, exitHref, xp }:
         </div>
       </header>
       <main id="main" className="relative flex-1">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-64" aria-hidden>
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-64"
+          aria-hidden
+        >
           {confetti.map(([c, cls], i) => (
-            <span key={i} className={`pebble ${cls}`} style={{ ["--pb" as string]: c, ["--pb-light" as string]: c, ["--pb-dark" as string]: c }} />
+            <span
+              key={i}
+              className={`pebble ${cls}`}
+              style={{
+                ["--pb" as string]: c,
+                ["--pb-light" as string]: c,
+                ["--pb-dark" as string]: c,
+              }}
+            />
           ))}
         </div>
         <div className="relative mx-auto max-w-[680px] px-5 pb-10 pt-12 text-center">
@@ -643,9 +963,23 @@ function Complete({ summary, lessonTitle, courseTitle, nextHref, exitHref, xp }:
           </p>
           <div className="mt-8 grid grid-cols-3 gap-3">
             {[
-              { icon: <Zap className="size-5 fill-xp text-xp" />, v: `+${summary.xp} XP`, l: "Earned" },
-              { icon: <Target className="size-5 text-success" />, v: summary.total ? `${summary.correct} / ${summary.total}` : "—", l: "Correct" },
-              { icon: <Clock className="size-5 text-action" />, v: `${summary.minutes} min`, l: "Time" },
+              {
+                icon: <Zap className="size-5 fill-xp text-xp" />,
+                v: `+${summary.xp} XP`,
+                l: "Earned",
+              },
+              {
+                icon: <Target className="size-5 text-success" />,
+                v: summary.total
+                  ? `${summary.correct} / ${summary.total}`
+                  : "—",
+                l: "Correct",
+              },
+              {
+                icon: <Clock className="size-5 text-action" />,
+                v: `${summary.minutes} min`,
+                l: "Time",
+              },
             ].map((s) => (
               <div key={s.l} className="card-md py-4">
                 <span className="inline-block" aria-hidden>
@@ -656,19 +990,14 @@ function Complete({ summary, lessonTitle, courseTitle, nextHref, exitHref, xp }:
               </div>
             ))}
           </div>
-          {summary.guest ? (
-            <div className="card-md mt-3 flex flex-wrap items-center gap-3 p-4 text-left">
-              <Flame className="size-6 fill-streak text-streak" aria-hidden />
-              <p className="flex-1 font-bold">Want to keep your XP and start a streak?</p>
-              <Link href={`/signup?next=${encodeURIComponent(nextHref)}`} className="btn btn-secondary btn-sm">
-                Create a free account
-              </Link>
-            </div>
-          ) : (
+          {!summary.guest && (
             <div className="card-md mt-3 flex items-center gap-3 p-4 text-left">
               <Flame className="size-6 fill-streak text-streak" aria-hidden />
               <p className="font-bold">
-                {summary.streak}-day streak{summary.streak > 1 ? " — keep it going!" : " — you’ve started!"}
+                {summary.streak}-day streak
+                {summary.streak > 1
+                  ? " — keep it going!"
+                  : " — you’ve started!"}
               </p>
             </div>
           )}

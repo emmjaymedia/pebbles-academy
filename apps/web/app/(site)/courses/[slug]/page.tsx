@@ -7,7 +7,7 @@ import { LessonIcon } from "@/components/site/LessonIcon";
 import { getCourse, listPlans } from "@/lib/catalogue";
 import { formatLabel, initials, naira } from "@/lib/format";
 import { saveCourseAction } from "@/app/actions/learning";
-import { isOpenFormat } from "@/lib/access";
+import { guestMode, isOpenFormat, lessonReady } from "@/lib/access";
 
 const heroTone: Record<string, string> = {
   design: "bg-[#E8E0FF]",
@@ -26,7 +26,11 @@ const subjectName: Record<string, string> = {
 
 type P = Promise<{ slug: string }>;
 
-export async function generateMetadata({ params }: { params: P }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: P;
+}): Promise<Metadata> {
   const course = await getCourse((await params).slug);
   return course ? { title: course.title, description: course.subtitle } : {};
 }
@@ -39,6 +43,10 @@ export default async function CoursePage({ params }: { params: P }) {
   const firstLesson = course.modules[0]?.lessons[0];
   const unit = course.format === "expert" ? "videos" : "lessons";
   const open = isOpenFormat(course.format);
+  const guest = guestMode();
+  const firstReady = course.modules
+    .flatMap((m) => m.lessons)
+    .find((l) => lessonReady(l));
 
   return (
     <>
@@ -48,25 +56,37 @@ export default async function CoursePage({ params }: { params: P }) {
             <Breadcrumbs
               items={[
                 { href: "/courses", label: "Courses" },
-                { href: `/courses?subject=${course.subjectId}`, label: subjectName[course.subjectId] ?? course.subjectId },
+                {
+                  href: `/courses?subject=${course.subjectId}`,
+                  label: subjectName[course.subjectId] ?? course.subjectId,
+                },
                 { label: course.title },
               ]}
             />
             <div className="mt-6 flex flex-wrap gap-2">
-              <span className="tag tag-action">{formatLabel[course.format]} course</span>
+              <span className="tag tag-action">
+                {formatLabel[course.format]} course
+              </span>
               <span className="tag bg-white/70">{course.level}</span>
             </div>
-            <h1 className="t-display mt-4 !text-[clamp(2.25rem,1.5rem+3vw,3.75rem)]">{course.title}</h1>
-            <p className="t-lead mt-5 max-w-2xl !text-ink-2/80">{course.subtitle}</p>
+            <h1 className="t-display mt-4 !text-[clamp(2.25rem,1.5rem+3vw,3.75rem)]">
+              {course.title}
+            </h1>
+            <p className="t-lead mt-5 max-w-2xl !text-ink-2/80">
+              {course.subtitle}
+            </p>
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-[0.9375rem] font-bold">
               <li className="flex items-center gap-2">
-                <BookOpen className="size-5 text-action" aria-hidden /> {course.lessonCount} {unit}
+                <BookOpen className="size-5 text-action" aria-hidden />{" "}
+                {course.lessonCount} {unit}
               </li>
               <li className="flex items-center gap-2">
-                <Clock className="size-5 text-action" aria-hidden /> {course.durationLabel}
+                <Clock className="size-5 text-action" aria-hidden />{" "}
+                {course.durationLabel}
               </li>
               <li className="flex items-center gap-2">
-                <Download className="size-5 text-action" aria-hidden /> Offline ready
+                <Download className="size-5 text-action" aria-hidden /> Offline
+                ready
               </li>
               <li className="flex items-center gap-2">
                 <Award className="size-5 text-action" aria-hidden /> Certificate
@@ -75,41 +95,69 @@ export default async function CoursePage({ params }: { params: P }) {
           </div>
 
           <aside className="card h-fit p-6 shadow-e2 lg:mt-8">
-            {open ? (
-              <>
-                <h2 className="t-title">Free while we’re testing</h2>
-                <p className="mt-2 text-[0.9375rem] text-muted">Every {unit.slice(0, -1)} in this course is free. No account needed.</p>
-              </>
+            {guest ? (
+              firstReady ? (
+                <>
+                  <h2 className="t-title">Free</h2>
+                  <Link
+                    href={`/learn/${course.slug}/${firstReady.slug}`}
+                    className="btn btn-primary btn-block mt-5"
+                  >
+                    Start learning
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <h2 className="t-title">Coming soon</h2>
+                  <p className="mt-2 text-[0.9375rem] text-muted">
+                    Stay tuned.
+                  </p>
+                </>
+              )
             ) : (
               <>
-                <h2 className="t-title">First {course.freeCount} {unit} free</h2>
-                {monthly && (
-                  <p className="mt-2 text-[0.9375rem] text-muted">
-                    Then included in Academy Plus · {naira(monthly.priceKobo)}/month (example price)
-                  </p>
+                {open ? (
+                  <h2 className="t-title">Free</h2>
+                ) : (
+                  <>
+                    <h2 className="t-title">
+                      First {course.freeCount} {unit} free
+                    </h2>
+                    {monthly && (
+                      <p className="mt-2 text-[0.9375rem] text-muted">
+                        Then included in Academy Plus ·{" "}
+                        {naira(monthly.priceKobo)}/month (example price)
+                      </p>
+                    )}
+                  </>
                 )}
+                <div className="mt-5 flex flex-col gap-3">
+                  {firstLesson && (
+                    <Link
+                      href={`/learn/${course.slug}/${firstLesson.slug}`}
+                      className="btn btn-primary btn-block"
+                    >
+                      {open ? "Start learning" : "Start free lesson"}
+                    </Link>
+                  )}
+                  <form action={saveCourseAction}>
+                    <input type="hidden" name="slug" value={course.slug} />
+                    <button className="btn btn-secondary btn-block">
+                      Save for later
+                    </button>
+                  </form>
+                </div>
+                <CheckList
+                  className="mt-5"
+                  size="sm"
+                  items={[
+                    "No card needed to start",
+                    "Download lessons for offline",
+                    "Cancel any time in one step",
+                  ]}
+                />
               </>
             )}
-            <div className="mt-5 flex flex-col gap-3">
-              {firstLesson && (
-                <Link href={`/learn/${course.slug}/${firstLesson.slug}`} className="btn btn-primary btn-block">
-                  {open ? "Start learning" : "Start free lesson"}
-                </Link>
-              )}
-              <form action={saveCourseAction}>
-                <input type="hidden" name="slug" value={course.slug} />
-                <button className="btn btn-secondary btn-block">Save for later</button>
-              </form>
-            </div>
-            <CheckList
-              className="mt-5"
-              size="sm"
-              items={
-                open
-                  ? ["No sign-up needed", "Create a free account to save your progress", "Short lessons you can finish anywhere"]
-                  : ["No card needed to start", "Download lessons for offline", "Cancel any time in one step"]
-              }
-            />
           </aside>
         </div>
       </section>
@@ -123,28 +171,44 @@ export default async function CoursePage({ params }: { params: P }) {
             <h2 className="t-h3 mt-12">Syllabus</h2>
             <div className="mt-5 space-y-3">
               {course.modules.map((m, i) => (
-                <details key={m.id} open={i === 0} className="card-md group px-5 [&_summary::-webkit-details-marker]:hidden">
+                <details
+                  key={m.id}
+                  open={i === 0}
+                  className="card-md group px-5 [&_summary::-webkit-details-marker]:hidden"
+                >
                   <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5">
                     <span>
                       <span className="block font-bold">
                         Module {m.position} · {m.title}
                       </span>
                       <span className="mt-1 block text-[0.875rem] text-muted group-open:hidden">
-                        {m.lessons.length} {m.lessons.length === 1 ? "item" : "items"}
-                        {m.lessons.some((l) => l.kind === "lab") ? " · includes a lab" : ""}
+                        {m.lessons.length}{" "}
+                        {m.lessons.length === 1 ? "item" : "items"}
+                        {m.lessons.some((l) => l.kind === "lab")
+                          ? " · includes a lab"
+                          : ""}
                       </span>
                     </span>
-                    <Plus className="mt-0.5 size-5 shrink-0 text-muted transition-transform group-open:rotate-45" aria-hidden />
+                    <Plus
+                      className="mt-0.5 size-5 shrink-0 text-muted transition-transform group-open:rotate-45"
+                      aria-hidden
+                    />
                   </summary>
                   <ul className="-mt-2 space-y-1 pb-5">
                     {m.lessons.map((l) => (
-                      <li key={l.id} className="flex items-center gap-3 py-1.5 text-[0.9375rem]">
+                      <li
+                        key={l.id}
+                        className="flex items-center gap-3 py-1.5 text-[0.9375rem]"
+                      >
                         <span className="text-action">
                           <LessonIcon kind={l.kind} />
                         </span>
                         <span className="flex-1">
-                          {open ? (
-                            <Link href={`/learn/${course.slug}/${l.slug}`} className="hover:text-action hover:underline">
+                          {open && lessonReady(l) ? (
+                            <Link
+                              href={`/learn/${course.slug}/${l.slug}`}
+                              className="hover:text-action hover:underline"
+                            >
                               {l.title}
                             </Link>
                           ) : (
@@ -152,7 +216,13 @@ export default async function CoursePage({ params }: { params: P }) {
                           )}{" "}
                           · {l.minutes} min
                         </span>
-                        {(open || l.isFree) && <span className="tag tag-success">Free</span>}
+                        {guest
+                          ? !lessonReady(l) && (
+                              <span className="tag">Coming soon</span>
+                            )
+                          : (open || l.isFree) && (
+                              <span className="tag tag-success">Free</span>
+                            )}
                       </li>
                     ))}
                   </ul>
@@ -164,14 +234,18 @@ export default async function CoursePage({ params }: { params: P }) {
           <div className="space-y-8">
             {course.instructor && (
               <div className="card p-6">
-                <p className="text-[0.875rem] font-bold text-muted">Your instructor</p>
+                <p className="text-[0.875rem] font-bold text-muted">
+                  Your instructor
+                </p>
                 <div className="mt-4 flex items-center gap-3">
                   <span className="grid size-11 place-items-center rounded-full bg-action-soft font-bold text-action">
                     {initials(course.instructor.name)}
                   </span>
                   <div>
                     <p className="font-bold">{course.instructor.name}</p>
-                    <p className="text-[0.875rem] text-muted">{course.instructorTitle}</p>
+                    <p className="text-[0.875rem] text-muted">
+                      {course.instructorTitle}
+                    </p>
                   </div>
                 </div>
               </div>

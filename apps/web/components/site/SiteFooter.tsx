@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { guestMode } from "@/lib/access";
 
 const cols = [
   {
@@ -39,20 +40,30 @@ export function SiteFooter() {
             Tech skills in small, steady steps. Made for learners across Africa.
           </p>
         </div>
-        {cols.map((c) => (
-          <div key={c.title}>
-            <h2 className="text-sm font-bold">{c.title}</h2>
-            <ul className="mt-3 space-y-2.5">
-              {c.links.map((l) => (
-                <li key={l.label}>
-                  <Link href={l.href} className="text-[0.9375rem] text-white/80 hover:text-white">
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {cols
+          .map((c) => ({
+            ...c,
+            links: guestMode()
+              ? c.links.filter((l) => l.href !== "/pricing")
+              : c.links,
+          }))
+          .map((c) => (
+            <div key={c.title}>
+              <h2 className="text-sm font-bold">{c.title}</h2>
+              <ul className="mt-3 space-y-2.5">
+                {c.links.map((l) => (
+                  <li key={l.label}>
+                    <Link
+                      href={l.href}
+                      className="text-[0.9375rem] text-white/80 hover:text-white"
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
       </div>
       <div className="container-site flex flex-col gap-2 border-t border-white/10 py-6 text-[0.8125rem] text-white/70 sm:flex-row sm:justify-between">
         <span>© {new Date().getFullYear()} Pebbles Academy</span>

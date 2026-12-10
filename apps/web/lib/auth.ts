@@ -1,4 +1,5 @@
 import "server-only";
+import { guestMode } from "./access";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,7 +16,9 @@ export async function startSession(userId: string) {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   const ua = (await headers()).get("user-agent")?.slice(0, 200) ?? null;
-  await db.insert(s.sessions).values({ id: sha256(token), userId, expiresAt, userAgent: ua });
+  await db
+    .insert(s.sessions)
+    .values({ id: sha256(token), userId, expiresAt, userAgent: ua });
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -28,7 +31,8 @@ export async function startSession(userId: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) await db.delete(s.sessions).where(eq(s.sessions.id, sha256(token)));
+  if (token)
+    await db.delete(s.sessions).where(eq(s.sessions.id, sha256(token)));
   jar.delete(COOKIE);
 }
 
@@ -40,14 +44,23 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
     .select({ user: s.users })
     .from(s.sessions)
     .innerJoin(s.users, eq(s.users.id, s.sessions.userId))
-    .where(and(eq(s.sessions.id, sha256(token)), gt(s.sessions.expiresAt, new Date())))
+    .where(
+      and(
+        eq(s.sessions.id, sha256(token)),
+        gt(s.sessions.expiresAt, new Date()),
+      ),
+    )
     .limit(1);
   return rows[0]?.user ?? null;
 });
 
 export async function requireUser(next?: string): Promise<SessionUser> {
   const user = await getUser();
-  if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  if (!user) {
+    // Guest mode: visitors have no accounts, so account pages send them to the courses. Admin pages still go to sign-in.
+    if (guestMode() && !next?.startsWith("/admin")) redirect("/courses");
+    redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  }
   return user;
 }
 
@@ -57,7 +70,12 @@ export async function guestId(): Promise<string> {
   let id = jar.get("pb_guest")?.value;
   if (!id) {
     id = randomToken(12);
-    jar.set("pb_guest", id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
+    jar.set("pb_guest", id, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
   }
   return id;
 }
