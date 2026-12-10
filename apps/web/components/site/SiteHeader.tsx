@@ -21,14 +21,15 @@ export async function SiteHeader() {
               My learning
             </Link>
           ) : guest ? (
-            // Guest mode: "Get started" opens the available course; "Log in" is the admin sign-in.
+            // Guest mode: "Get started" opens the available course; "Log in" is shown but disabled.
             <>
-              <Link
-                href="/login"
-                className="hidden text-[0.9375rem] font-bold text-action hover:underline lg:inline"
+              <button
+                type="button"
+                disabled
+                className="hidden cursor-not-allowed text-[0.9375rem] font-bold text-muted opacity-60 lg:inline"
               >
                 Log in
-              </Link>
+              </button>
               <Link
                 href="/courses/ui-ux-fundamentals"
                 className="btn btn-primary btn-sm lg:min-h-11 lg:px-4"

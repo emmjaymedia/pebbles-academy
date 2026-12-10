@@ -108,9 +108,13 @@ export function MobileMenu({
                   >
                     Get started
                   </Link>
-                  <Link href="/login" className="btn btn-secondary btn-block">
+                  <button
+                    type="button"
+                    disabled
+                    className="btn btn-secondary btn-block cursor-not-allowed opacity-50"
+                  >
                     Log in
-                  </Link>
+                  </button>
                 </>
               ) : (
                 <>
