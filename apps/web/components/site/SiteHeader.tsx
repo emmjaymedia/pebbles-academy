@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { getUser } from "@/lib/auth";
 import { guestMode } from "@/lib/access";
-import { isAdmin } from "@/lib/admin";
 import { DesktopLinks, MobileMenu } from "./SiteNav";
 
 export async function SiteHeader() {
@@ -14,14 +13,7 @@ export async function SiteHeader() {
         <Logo />
         <DesktopLinks guest={guest} />
         <div className="flex items-center gap-3 lg:gap-6">
-          {user && guest && isAdmin(user) ? (
-            <Link
-              href="/admin"
-              className="btn btn-primary btn-sm lg:min-h-11 lg:px-4"
-            >
-              Admin
-            </Link>
-          ) : user && !guest ? (
+          {user && !guest ? (
             <Link
               href="/home"
               className="btn btn-primary btn-sm lg:min-h-11 lg:px-4"
@@ -29,12 +21,21 @@ export async function SiteHeader() {
               My learning
             </Link>
           ) : guest ? (
-            <Link
-              href="/courses/ui-ux-fundamentals"
-              className="btn btn-primary btn-sm lg:min-h-11 lg:px-4"
-            >
-              Start learning
-            </Link>
+            // Guest mode: "Get started" opens the available course; "Log in" is the admin sign-in.
+            <>
+              <Link
+                href="/login"
+                className="hidden text-[0.9375rem] font-bold text-action hover:underline lg:inline"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/courses/ui-ux-fundamentals"
+                className="btn btn-primary btn-sm lg:min-h-11 lg:px-4"
+              >
+                Get started
+              </Link>
+            </>
           ) : (
             <>
               <Link

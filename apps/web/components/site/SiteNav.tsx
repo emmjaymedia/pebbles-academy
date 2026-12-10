@@ -101,12 +101,17 @@ export function MobileMenu({
                   Go to my learning
                 </Link>
               ) : guest ? (
-                <Link
-                  href="/courses/ui-ux-fundamentals"
-                  className="btn btn-primary btn-block"
-                >
-                  Start learning
-                </Link>
+                <>
+                  <Link
+                    href="/courses/ui-ux-fundamentals"
+                    className="btn btn-primary btn-block"
+                  >
+                    Get started
+                  </Link>
+                  <Link href="/login" className="btn btn-secondary btn-block">
+                    Log in
+                  </Link>
+                </>
               ) : (
                 <>
                   <Link href="/try" className="btn btn-primary btn-block">
