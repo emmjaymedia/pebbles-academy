@@ -1,8 +1,9 @@
 import { closeDb, usingPglite } from "../client";
 import { runMigrations } from "./migrate";
 import { seed } from "./seed";
+import { applyContentUpdates } from "./content";
 
-/** Applies migrations then seeds an empty database. Safe to run repeatedly. */
+/** Applies migrations, seeds an empty database, then applies new content updates. Safe to run repeatedly. */
 async function main() {
   // Run migrations over a direct (non-pooled) connection when one is provided (Neon on Vercel).
   if (process.env.DATABASE_URL_UNPOOLED) process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
@@ -12,6 +13,7 @@ async function main() {
   }
   await runMigrations();
   await seed();
+  await applyContentUpdates();
   console.log(`Database ready (${usingPglite() ? "local PGlite in .data/pglite" : "Postgres"}).`);
 }
 

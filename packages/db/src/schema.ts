@@ -400,3 +400,11 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
 export const questionsRelations = relations(questions, ({ one }) => ({
   lesson: one(lessons, { fields: [questions.lessonId], references: [lessons.id] }),
 }));
+
+/* ───────────────────────── Content updates ───────────────────────── */
+
+/** Content updates (packages/db/src/content/updates) already applied to this database. */
+export const contentSyncs = pgTable("content_syncs", {
+  id: text("id").primaryKey(),
+  appliedAt: timestamp("applied_at", { withTimezone: true }).notNull().defaultNow(),
+});
