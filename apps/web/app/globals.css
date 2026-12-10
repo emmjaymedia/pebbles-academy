@@ -333,3 +333,4 @@ body {
 .prose-lesson table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 .prose-lesson th, .prose-lesson td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
 .prose-lesson th { font-weight: 700; background: var(--color-section); }
+.prose-lesson img { display: block; max-width: 100%; max-height: 640px; height: auto; margin: 1rem auto; border-radius: 1rem; border: 1px solid var(--color-line-soft); background: #fff; }

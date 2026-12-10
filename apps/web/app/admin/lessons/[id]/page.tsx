@@ -8,6 +8,7 @@ import { removeLessonVideo, updateLesson } from "@/app/actions/admin";
 import { FormMessage } from "@/components/ui/Field";
 import { Markdown } from "@/components/lesson/Markdown";
 import { VideoUpload } from "@/components/admin/VideoUpload";
+import { InsertImage } from "@/components/admin/InsertImage";
 import { AdminField, AdminSelect } from "../../ui";
 
 type P = Promise<{ id: string }>;
@@ -90,9 +91,10 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
               textarea
               rows={22}
               defaultValue={lesson.reading ?? ""}
-              help="Markdown: # headings, **bold**, - lists, 1. numbered lists, | tables |, [links](https://…). Paste the reading from the lesson doc."
+              help="Markdown: # headings, **bold**, - lists, 1. numbered lists, | tables |, [links](https://…). Pictures go in with Insert picture."
               className="[&_textarea]:font-mono [&_textarea]:text-[0.875rem]"
             />
+            <InsertImage lessonId={lesson.id} targetId="a-reading" />
             <AdminField
               label="Practice task"
               name="practice"
@@ -102,6 +104,7 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
               help="The project step or task, in Markdown. - [ ] makes a checklist."
               className="[&_textarea]:font-mono [&_textarea]:text-[0.875rem]"
             />
+            <InsertImage lessonId={lesson.id} targetId="a-practice" />
             <AdminField
               label="Or use a video link instead of an upload"
               name="videoUrl"
