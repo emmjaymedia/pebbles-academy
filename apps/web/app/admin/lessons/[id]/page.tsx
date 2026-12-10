@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
-import { eq } from "@/lib/db";
+import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
+import { asc, eq } from "@/lib/db";
 import { db, s } from "@/lib/db";
-import { questionCounts, requireAdmin } from "@/lib/admin";
-import { removeLessonVideo, updateLesson } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/admin";
+import { deleteQuestion, moveQuestion, removeLessonVideo, updateLesson } from "@/app/actions/admin";
+import { TapQuestionForm } from "@/components/admin/TapQuestionForm";
 import { FormMessage } from "@/components/ui/Field";
 import { Markdown } from "@/components/lesson/Markdown";
 import { VideoUpload } from "@/components/admin/VideoUpload";
@@ -18,7 +19,15 @@ const savedText: Record<string, string> = {
   created: "Lesson added. Upload its video and write its reading, then save.",
   lesson: "Lesson saved.",
   "video-removed": "Video removed.",
+  question: "Question added. Open the lesson as a learner to try it.",
+  "question-deleted": "Question deleted.",
 };
+const errorText: Record<string, string> = {
+  video: "A video link must start with https://",
+  question: "Add a question and upload a screen picture first.",
+  area: "Drag a box over the right place to tap, or tick “No right answer”.",
+};
+const typeLabel: Record<string, string> = { choose: "Multiple choice", order: "Put in order", concept: "Info card", tap: "Tap the screen" };
 
 export default async function AdminLesson({ params, searchParams }: { params: P; searchParams: SP }) {
   await requireAdmin();
@@ -34,7 +43,8 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
     .limit(1);
   if (!row) notFound();
   const { lesson, module: m, course } = row;
-  const questions = (await questionCounts([lesson.id])).get(lesson.id) ?? 0;
+  const questionRows = await db.select().from(s.questions).where(eq(s.questions.lessonId, lesson.id)).orderBy(asc(s.questions.position));
+  const questions = questionRows.length;
   const learnerHref = `/learn/${course.slug}/${lesson.slug}`;
 
   return (
@@ -59,7 +69,7 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
       </div>
       <div className="mt-4 space-y-3">
         {saved && savedText[saved] && <FormMessage ok>{savedText[saved]}</FormMessage>}
-        {error === "video" && <FormMessage>A video link must start with https://</FormMessage>}
+        {error && errorText[error] && <FormMessage>{errorText[error]}</FormMessage>}
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
@@ -132,6 +142,51 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
               )}
             </section>
           )}
+          <section id="questions" aria-labelledby="questions-h" className="scroll-mt-6 space-y-4">
+            <h2 id="questions-h" className="t-h3">
+              Questions ({questions})
+            </h2>
+            <p className="text-[0.9375rem] text-muted">Learners answer these after the video, reading and practice, in this order.</p>
+            {questionRows.length > 0 && (
+              <ol className="card divide-y divide-line-soft">
+                {questionRows.map((q, i) => (
+                  <li key={q.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <span className="w-6 text-[0.8125rem] font-bold text-muted">{i + 1}</span>
+                    {q.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={q.image} alt="" className="h-14 w-7 rounded border border-line-soft object-cover object-top" />
+                    )}
+                    <span className="min-w-[180px] flex-1">
+                      <span className="block font-bold">{q.prompt.replace(/\*/g, "")}</span>
+                      <span className="text-[0.8125rem] text-muted">
+                        {typeLabel[q.type] ?? q.type}
+                        {q.type === "tap" && (q.answer ? " · has a correct area" : " · no right answer")}
+                        {q.peekSeconds ? ` · shown ${q.peekSeconds}s` : ""}
+                      </span>
+                    </span>
+                    <form action={moveQuestion} className="flex gap-1">
+                      <input type="hidden" name="id" value={q.id} />
+                      <button name="dir" value="up" disabled={i === 0} aria-label="Move question up" className="btn btn-ghost btn-sm !px-2">
+                        <ArrowUp className="size-4" />
+                      </button>
+                      <button name="dir" value="down" disabled={i === questionRows.length - 1} aria-label="Move question down" className="btn btn-ghost btn-sm !px-2">
+                        <ArrowDown className="size-4" />
+                      </button>
+                    </form>
+                    <details className="relative">
+                      <summary className="btn btn-ghost btn-sm cursor-pointer list-none text-danger-edge">Delete</summary>
+                      <form action={deleteQuestion} className="absolute right-0 z-10 mt-1 w-56 rounded-xl bg-white p-3 text-[0.875rem] shadow-e2">
+                        <input type="hidden" name="id" value={q.id} />
+                        <p>Delete this question? It can’t be undone.</p>
+                        <button className="btn btn-danger btn-sm btn-block mt-2">Delete question</button>
+                      </form>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <TapQuestionForm lessonId={lesson.id} />
+          </section>
         </div>
 
         <aside className="space-y-6">
@@ -162,14 +217,14 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
               Save lesson
             </button>
           </div>
-          <div className="card p-6 text-[0.9375rem]">
-            <h2 className="t-title">Questions</h2>
-            <p className="mt-2 text-muted">
+          <a href="#questions" className="card block p-6 text-[0.9375rem] hover:shadow-e2">
+            <span className="t-title block">Questions</span>
+            <span className="mt-2 block text-muted">
               {questions
-                ? `This lesson has ${questions} interactive question${questions === 1 ? "" : "s"}. Learners answer them after the video and reading.`
-                : "No interactive questions. Learners finish the lesson after the video, reading and practice."}
-            </p>
-          </div>
+                ? `${questions} question${questions === 1 ? "" : "s"} after the video and reading. Add or reorder them below.`
+                : "No questions yet: learners finish after the video, reading and practice. Add one below."}
+            </span>
+          </a>
         </aside>
       </div>
     </div>

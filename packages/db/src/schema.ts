@@ -20,7 +20,7 @@ export const roleEnum = pgEnum("role", ["learner", "guardian", "instructor", "ad
 export const courseFormatEnum = pgEnum("course_format", ["bite_size", "expert", "cohort"]);
 export const courseStatusEnum = pgEnum("course_status", ["draft", "in_review", "published", "archived"]);
 export const lessonKindEnum = pgEnum("lesson_kind", ["interactive", "video", "quiz", "lab"]);
-export const questionTypeEnum = pgEnum("question_type", ["choose", "order", "concept"]);
+export const questionTypeEnum = pgEnum("question_type", ["choose", "order", "concept", "tap"]);
 export const progressStatusEnum = pgEnum("progress_status", ["started", "completed"]);
 export const consentStatusEnum = pgEnum("consent_status", ["pending", "approved", "declined", "withdrawn"]);
 export const seatStatusEnum = pgEnum("seat_status", ["held", "paid", "released", "waitlisted"]);
@@ -189,6 +189,10 @@ export const questions = pgTable("questions", {
   whyBreakdown: jsonb("why_breakdown").$type<{ option: string; note: string; correct: boolean }[] | null>(),
   hint: text("hint"),
   theory: text("theory"),
+  /** "tap" questions: the screen picture learners tap on. Its answer is the correct area as [x, y, w, h] in % of the picture, or null when any tap is fine. */
+  image: text("image"),
+  /** "tap" questions: show the picture this many seconds, then blur it before learners tap. */
+  peekSeconds: integer("peek_seconds"),
 });
 
 export type QuestionMock = {

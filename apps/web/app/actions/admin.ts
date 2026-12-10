@@ -369,3 +369,86 @@ export async function removeLessonVideo(form: FormData) {
   refresh();
   redirect(`/admin/lessons/${row.lesson.id}?saved=video-removed`);
 }
+
+/* ── Questions ───────────────────────────────────────── */
+
+const pct = (form: FormData, key: string) => {
+  const n = Number(form.get(key));
+  return Number.isFinite(n) ? Math.round(Math.min(100, Math.max(0, n)) * 10) / 10 : NaN;
+};
+
+/** Adds a "tap where you would press" question to a lesson. */
+export async function createTapQuestion(form: FormData) {
+  await requireAdmin();
+  const row = await lessonWithCourse(str(form, "lessonId"));
+  if (!row) redirect("/admin");
+  const back = `/admin/lessons/${row.lesson.id}`;
+  const prompt = str(form, "prompt");
+  const image = str(form, "image");
+  if (!prompt || !isHttpsUrl(image)) redirect(`${back}?error=question#questions`);
+  let answer: number[] | null = null;
+  if (form.get("noAnswer") !== "on") {
+    const box = [pct(form, "x"), pct(form, "y"), pct(form, "w"), pct(form, "h")];
+    if (box.some((n) => Number.isNaN(n)) || box[2]! < 1 || box[3]! < 1) redirect(`${back}?error=area#questions`);
+    answer = box;
+  }
+  const [last] = await db
+    .select({ position: s.questions.position })
+    .from(s.questions)
+    .where(eq(s.questions.lessonId, row.lesson.id))
+    .orderBy(desc(s.questions.position))
+    .limit(1);
+  await db.insert(s.questions).values({
+    lessonId: row.lesson.id,
+    position: (last?.position ?? 0) + 1,
+    type: "tap",
+    overline: str(form, "overline") || "Tap the main job",
+    prompt,
+    body: str(form, "body") || null,
+    image,
+    peekSeconds: num(form, "peekSeconds", 0, 0, 15) || null,
+    answer,
+    explanation: str(form, "explanation") || null,
+    hint: str(form, "hint") || null,
+  });
+  refresh();
+  redirect(`${back}?saved=question#questions`);
+}
+
+async function questionWithLesson(id: string) {
+  const [q] = await db.select().from(s.questions).where(eq(s.questions.id, id)).limit(1);
+  return q ?? null;
+}
+
+export async function moveQuestion(form: FormData) {
+  await requireAdmin();
+  const q = await questionWithLesson(str(form, "id"));
+  if (!q) redirect("/admin");
+  const up = str(form, "dir") === "up";
+  const [other] = await db
+    .select()
+    .from(s.questions)
+    .where(and(eq(s.questions.lessonId, q.lessonId), up ? lt(s.questions.position, q.position) : gt(s.questions.position, q.position)))
+    .orderBy(up ? desc(s.questions.position) : asc(s.questions.position))
+    .limit(1);
+  if (other) {
+    await db.update(s.questions).set({ position: other.position }).where(eq(s.questions.id, q.id));
+    await db.update(s.questions).set({ position: q.position }).where(eq(s.questions.id, other.id));
+  }
+  refresh();
+  redirect(`/admin/lessons/${q.lessonId}#questions`);
+}
+
+export async function deleteQuestion(form: FormData) {
+  await requireAdmin();
+  const q = await questionWithLesson(str(form, "id"));
+  if (!q) redirect("/admin");
+  await db.delete(s.questions).where(eq(s.questions.id, q.id));
+  await deleteBlob(q.image);
+  const rest = await db.select().from(s.questions).where(eq(s.questions.lessonId, q.lessonId)).orderBy(asc(s.questions.position));
+  for (const [i, r] of rest.entries()) {
+    if (r.position !== i + 1) await db.update(s.questions).set({ position: i + 1 }).where(eq(s.questions.id, r.id));
+  }
+  refresh();
+  redirect(`/admin/lessons/${q.lessonId}?saved=question-deleted#questions`);
+}

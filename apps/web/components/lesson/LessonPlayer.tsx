@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { PublicQuestion } from "@/lib/learning";
 import { checkAnswer, completeLesson, reportProblem, type CheckResult, type LessonSummary } from "@/app/actions/lesson";
+import { TapScreen } from "./TapScreen";
 
 type Mode = "lesson" | "try";
 
@@ -47,6 +48,7 @@ export function LessonPlayer(props: Props) {
   const q = questions[queue[pos]!]!;
   const [choice, setChoice] = useState<number | null>(null);
   const [order, setOrder] = useState<number[]>(() => q.options.map((_, i) => i));
+  const [tap, setTap] = useState<[number, number] | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [hint, setHint] = useState(false);
   const [theory, setTheory] = useState(false);
@@ -65,6 +67,7 @@ export function LessonPlayer(props: Props) {
   useEffect(() => {
     setChoice(null);
     setOrder(q.options.map((_, i) => i));
+    setTap(null);
     setResult(null);
     setHint(false);
     setTheory(false);
@@ -73,12 +76,12 @@ export function LessonPlayer(props: Props) {
   }, [pos]);
 
   const progress = summary ? 100 : Math.round((pos / queue.length) * 100);
-  const canCheck = q.type === "concept" || (q.type === "choose" ? choice !== null : true);
+  const canCheck = q.type === "concept" || (q.type === "choose" ? choice !== null : q.type === "tap" ? tap !== null : true);
 
   function check() {
     setError(null);
     if (q.type === "concept") return advance();
-    const response = q.type === "choose" ? choice! : order;
+    const response = q.type === "choose" ? choice! : q.type === "tap" ? tap! : order;
     start(async () => {
       try {
         const r = await checkAnswer(q.id, response);
@@ -257,6 +260,18 @@ export function LessonPlayer(props: Props) {
             </div>
           )}
 
+          {q.type === "tap" && q.image && (
+            <TapScreen
+              key={`${queue[pos]}-${pos}`}
+              image={q.image}
+              peekSeconds={q.peekSeconds}
+              tap={tap}
+              onTap={setTap}
+              locked={!!result}
+              answer={result ? (Array.isArray(result.answer) ? result.answer : null) : undefined}
+            />
+          )}
+
           {q.type === "order" && <OrderList options={q.options} order={order} setOrder={setOrder} locked={!!result} result={result} />}
 
           {hint && q.hint && !result && (
@@ -285,7 +300,11 @@ export function LessonPlayer(props: Props) {
                 <span className={clsx("grid size-8 place-items-center rounded-full text-white", result.correct ? "bg-success" : "bg-danger")}>
                   {result.correct ? <Check className="size-5" strokeWidth={3} /> : <X className="size-5" strokeWidth={3} />}
                 </span>
-                {result.correct ? "Nice — that’s right!" : "Not quite"}
+                {result.correct
+                  ? q.type === "tap" && result.answer === null
+                    ? "Hard to choose? That’s the point."
+                    : "Nice — that’s right!"
+                  : "Not quite"}
               </p>
               {result.correct && mode === "lesson" && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[0.875rem] font-bold">

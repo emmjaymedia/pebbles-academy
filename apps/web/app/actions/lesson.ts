@@ -26,8 +26,18 @@ export type CheckResult = {
   why: { option: string; note: string; correct: boolean }[] | null;
 };
 
+/** A tap may land this far (in % of the picture) outside the correct area and still count. */
+const TAP_SLACK = 3;
+
 function grade(type: string, answer: unknown, response: unknown): boolean {
   if (type === "concept") return true;
+  if (type === "tap") {
+    if (!Array.isArray(response) || response.length !== 2 || !response.every((v) => typeof v === "number" && Number.isFinite(v))) return false;
+    if (!Array.isArray(answer) || answer.length !== 4) return true; // no right answer: any tap is fine
+    const [x, y] = response as number[];
+    const [ax, ay, aw, ah] = answer as number[];
+    return x! >= ax! - TAP_SLACK && x! <= ax! + aw! + TAP_SLACK && y! >= ay! - TAP_SLACK && y! <= ay! + ah! + TAP_SLACK;
+  }
   if (Array.isArray(answer)) return Array.isArray(response) && answer.length === response.length && answer.every((v, i) => v === response[i]);
   return typeof response === "number" && response === answer;
 }

@@ -200,6 +200,8 @@ export function publicQuestion(q: typeof s.questions.$inferSelect) {
     options: q.options,
     hint: q.hint,
     theory: q.theory,
+    image: q.image,
+    peekSeconds: q.peekSeconds,
   };
 }
 export type PublicQuestion = ReturnType<typeof publicQuestion>;
