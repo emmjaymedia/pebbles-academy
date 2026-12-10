@@ -306,7 +306,6 @@ export async function updateLesson(form: FormData) {
       isFree: form.get("isFree") === "on",
       videoUrl: videoLink || lesson.videoUrl,
       reading: str(form, "reading") || null,
-      practice: str(form, "practice") || null,
     })
     .where(eq(s.lessons.id, lesson.id));
   refresh();

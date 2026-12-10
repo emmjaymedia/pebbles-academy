@@ -4,7 +4,12 @@ import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
 import { asc, eq } from "@/lib/db";
 import { db, s } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { deleteQuestion, moveQuestion, removeLessonVideo, updateLesson } from "@/app/actions/admin";
+import {
+  deleteQuestion,
+  moveQuestion,
+  removeLessonVideo,
+  updateLesson,
+} from "@/app/actions/admin";
 import { TapQuestionForm } from "@/components/admin/TapQuestionForm";
 import { FormMessage } from "@/components/ui/Field";
 import { Markdown } from "@/components/lesson/Markdown";
@@ -27,9 +32,20 @@ const errorText: Record<string, string> = {
   question: "Add a question and upload a screen picture first.",
   area: "Drag a box over the right place to tap, or tick “No right answer”.",
 };
-const typeLabel: Record<string, string> = { choose: "Multiple choice", order: "Put in order", concept: "Info card", tap: "Tap the screen" };
+const typeLabel: Record<string, string> = {
+  choose: "Multiple choice",
+  order: "Put in order",
+  concept: "Info card",
+  tap: "Tap the screen",
+};
 
-export default async function AdminLesson({ params, searchParams }: { params: P; searchParams: SP }) {
+export default async function AdminLesson({
+  params,
+  searchParams,
+}: {
+  params: P;
+  searchParams: SP;
+}) {
   await requireAdmin();
   const { id } = await params;
   const { saved, error } = await searchParams;
@@ -43,7 +59,11 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
     .limit(1);
   if (!row) notFound();
   const { lesson, module: m, course } = row;
-  const questionRows = await db.select().from(s.questions).where(eq(s.questions.lessonId, lesson.id)).orderBy(asc(s.questions.position));
+  const questionRows = await db
+    .select()
+    .from(s.questions)
+    .where(eq(s.questions.lessonId, lesson.id))
+    .orderBy(asc(s.questions.position));
   const questions = questionRows.length;
   const learnerHref = `/learn/${course.slug}/${lesson.slug}`;
 
@@ -54,7 +74,10 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
           Courses
         </Link>{" "}
         /{" "}
-        <Link href={`/admin/courses/${course.id}#module-${m.id}`} className="hover:underline">
+        <Link
+          href={`/admin/courses/${course.id}#module-${m.id}`}
+          className="hover:underline"
+        >
           {course.title}
         </Link>{" "}
         / Module {m.position}
@@ -63,13 +86,21 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
         <h1 className="t-h2">
           {m.position}.{lesson.position} {lesson.title}
         </h1>
-        <Link href={learnerHref} target="_blank" className="btn btn-ghost btn-sm ml-auto">
+        <Link
+          href={learnerHref}
+          target="_blank"
+          className="btn btn-ghost btn-sm ml-auto"
+        >
           <ExternalLink className="size-4" aria-hidden /> Open as a learner
         </Link>
       </div>
       <div className="mt-4 space-y-3">
-        {saved && savedText[saved] && <FormMessage ok>{savedText[saved]}</FormMessage>}
-        {error && errorText[error] && <FormMessage>{errorText[error]}</FormMessage>}
+        {saved && savedText[saved] && (
+          <FormMessage ok>{savedText[saved]}</FormMessage>
+        )}
+        {error && errorText[error] && (
+          <FormMessage>{errorText[error]}</FormMessage>
+        )}
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
@@ -79,7 +110,13 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
               Video
             </h2>
             {lesson.videoUrl ? (
-              <video src={lesson.videoUrl} controls playsInline preload="metadata" className="aspect-video w-full rounded-2xl bg-ink" />
+              <video
+                src={lesson.videoUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="aspect-video w-full rounded-2xl bg-ink"
+              />
             ) : (
               <p className="text-[0.9375rem] text-muted">No video yet.</p>
             )}
@@ -87,14 +124,20 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
             {lesson.videoUrl && (
               <form action={removeLessonVideo}>
                 <input type="hidden" name="id" value={lesson.id} />
-                <button className="btn btn-ghost btn-sm text-danger-edge">Remove video</button>
+                <button className="btn btn-ghost btn-sm text-danger-edge">
+                  Remove video
+                </button>
               </form>
             )}
           </section>
 
-          <form id="lesson-form" action={updateLesson} className="card space-y-5 p-6">
+          <form
+            id="lesson-form"
+            action={updateLesson}
+            className="card space-y-5 p-6"
+          >
             <input type="hidden" name="id" value={lesson.id} />
-            <h2 className="t-title">Reading and practice</h2>
+            <h2 className="t-title">Reading</h2>
             <AdminField
               label="Reading"
               name="reading"
@@ -106,16 +149,6 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
             />
             <InsertImage lessonId={lesson.id} targetId="a-reading" />
             <AdminField
-              label="Practice task"
-              name="practice"
-              textarea
-              rows={10}
-              defaultValue={lesson.practice ?? ""}
-              help="The project step or task, in Markdown. - [ ] makes a checklist."
-              className="[&_textarea]:font-mono [&_textarea]:text-[0.875rem]"
-            />
-            <InsertImage lessonId={lesson.id} targetId="a-practice" />
-            <AdminField
               label="Or use a video link instead of an upload"
               name="videoUrl"
               type="url"
@@ -125,7 +158,7 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
             <button className="btn btn-primary btn-block">Save lesson</button>
           </form>
 
-          {(lesson.reading || lesson.practice) && (
+          {lesson.reading && (
             <section aria-labelledby="preview-h" className="space-y-4">
               <h2 id="preview-h" className="t-h3">
                 Saved reading, as learners see it
@@ -135,50 +168,85 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
                   <Markdown>{lesson.reading}</Markdown>
                 </div>
               )}
-              {lesson.practice && (
-                <div className="card border-2 border-action-soft p-6 sm:p-8">
-                  <Markdown>{lesson.practice}</Markdown>
-                </div>
-              )}
             </section>
           )}
-          <section id="questions" aria-labelledby="questions-h" className="scroll-mt-6 space-y-4">
+          <section
+            id="questions"
+            aria-labelledby="questions-h"
+            className="scroll-mt-6 space-y-4"
+          >
             <h2 id="questions-h" className="t-h3">
               Questions ({questions})
             </h2>
-            <p className="text-[0.9375rem] text-muted">Learners answer these after the video, reading and practice, in this order.</p>
+            <p className="text-[0.9375rem] text-muted">
+              After the video and reading, learners can take this quiz or skip
+              to the next lesson.
+            </p>
             {questionRows.length > 0 && (
               <ol className="card divide-y divide-line-soft">
                 {questionRows.map((q, i) => (
-                  <li key={q.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <span className="w-6 text-[0.8125rem] font-bold text-muted">{i + 1}</span>
+                  <li
+                    key={q.id}
+                    className="flex flex-wrap items-center gap-3 px-4 py-3"
+                  >
+                    <span className="w-6 text-[0.8125rem] font-bold text-muted">
+                      {i + 1}
+                    </span>
                     {q.image && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={q.image} alt="" className="h-14 w-7 rounded border border-line-soft object-cover object-top" />
+                      <img
+                        src={q.image}
+                        alt=""
+                        className="h-14 w-7 rounded border border-line-soft object-cover object-top"
+                      />
                     )}
                     <span className="min-w-[180px] flex-1">
-                      <span className="block font-bold">{q.prompt.replace(/\*/g, "")}</span>
+                      <span className="block font-bold">
+                        {q.prompt.replace(/\*/g, "")}
+                      </span>
                       <span className="text-[0.8125rem] text-muted">
                         {typeLabel[q.type] ?? q.type}
-                        {q.type === "tap" && (q.answer ? " · has a correct area" : " · no right answer")}
+                        {q.type === "tap" &&
+                          (q.answer
+                            ? " · has a correct area"
+                            : " · no right answer")}
                         {q.peekSeconds ? ` · shown ${q.peekSeconds}s` : ""}
                       </span>
                     </span>
                     <form action={moveQuestion} className="flex gap-1">
                       <input type="hidden" name="id" value={q.id} />
-                      <button name="dir" value="up" disabled={i === 0} aria-label="Move question up" className="btn btn-ghost btn-sm !px-2">
+                      <button
+                        name="dir"
+                        value="up"
+                        disabled={i === 0}
+                        aria-label="Move question up"
+                        className="btn btn-ghost btn-sm !px-2"
+                      >
                         <ArrowUp className="size-4" />
                       </button>
-                      <button name="dir" value="down" disabled={i === questionRows.length - 1} aria-label="Move question down" className="btn btn-ghost btn-sm !px-2">
+                      <button
+                        name="dir"
+                        value="down"
+                        disabled={i === questionRows.length - 1}
+                        aria-label="Move question down"
+                        className="btn btn-ghost btn-sm !px-2"
+                      >
                         <ArrowDown className="size-4" />
                       </button>
                     </form>
                     <details className="relative">
-                      <summary className="btn btn-ghost btn-sm cursor-pointer list-none text-danger-edge">Delete</summary>
-                      <form action={deleteQuestion} className="absolute right-0 z-10 mt-1 w-56 rounded-xl bg-white p-3 text-[0.875rem] shadow-e2">
+                      <summary className="btn btn-ghost btn-sm cursor-pointer list-none text-danger-edge">
+                        Delete
+                      </summary>
+                      <form
+                        action={deleteQuestion}
+                        className="absolute right-0 z-10 mt-1 w-56 rounded-xl bg-white p-3 text-[0.875rem] shadow-e2"
+                      >
                         <input type="hidden" name="id" value={q.id} />
                         <p>Delete this question? It can’t be undone.</p>
-                        <button className="btn btn-danger btn-sm btn-block mt-2">Delete question</button>
+                        <button className="btn btn-danger btn-sm btn-block mt-2">
+                          Delete question
+                        </button>
                       </form>
                     </details>
                   </li>
@@ -192,12 +260,47 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
         <aside className="space-y-6">
           <div className="card space-y-4 p-6">
             <h2 className="t-title">Lesson details</h2>
-            <AdminField form="lesson-form" label="Title" name="title" defaultValue={lesson.title} required />
-            <AdminField form="lesson-form" label="Web address name" name="slug" defaultValue={lesson.slug} help={learnerHref} />
-            <AdminField form="lesson-form" label="Summary" name="summary" defaultValue={lesson.summary ?? ""} textarea rows={2} />
+            <AdminField
+              form="lesson-form"
+              label="Title"
+              name="title"
+              defaultValue={lesson.title}
+              required
+            />
+            <AdminField
+              form="lesson-form"
+              label="Web address name"
+              name="slug"
+              defaultValue={lesson.slug}
+              help={learnerHref}
+            />
+            <AdminField
+              form="lesson-form"
+              label="Summary"
+              name="summary"
+              defaultValue={lesson.summary ?? ""}
+              textarea
+              rows={2}
+            />
             <div className="grid grid-cols-2 gap-3">
-              <AdminField form="lesson-form" label="Minutes" name="minutes" type="number" min={1} max={120} defaultValue={lesson.minutes} />
-              <AdminField form="lesson-form" label="XP reward" name="xpReward" type="number" min={0} max={500} defaultValue={lesson.xpReward} />
+              <AdminField
+                form="lesson-form"
+                label="Minutes"
+                name="minutes"
+                type="number"
+                min={1}
+                max={120}
+                defaultValue={lesson.minutes}
+              />
+              <AdminField
+                form="lesson-form"
+                label="XP reward"
+                name="xpReward"
+                type="number"
+                min={0}
+                max={500}
+                defaultValue={lesson.xpReward}
+              />
             </div>
             <SelectInForm
               label="Type"
@@ -210,19 +313,28 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
               ]}
             />
             <label className="flex items-center gap-3 text-[0.9375rem] font-bold">
-              <input form="lesson-form" type="checkbox" name="isFree" defaultChecked={lesson.isFree} className="size-5 accent-[var(--color-action)]" />
+              <input
+                form="lesson-form"
+                type="checkbox"
+                name="isFree"
+                defaultChecked={lesson.isFree}
+                className="size-5 accent-[var(--color-action)]"
+              />
               Free lesson (matters once payments go live)
             </label>
             <button form="lesson-form" className="btn btn-primary btn-block">
               Save lesson
             </button>
           </div>
-          <a href="#questions" className="card block p-6 text-[0.9375rem] hover:shadow-e2">
+          <a
+            href="#questions"
+            className="card block p-6 text-[0.9375rem] hover:shadow-e2"
+          >
             <span className="t-title block">Questions</span>
             <span className="mt-2 block text-muted">
               {questions
-                ? `${questions} question${questions === 1 ? "" : "s"} after the video and reading. Add or reorder them below.`
-                : "No questions yet: learners finish after the video, reading and practice. Add one below."}
+                ? `A ${questions}-question quiz after the video and reading. Add or reorder them below.`
+                : "No quiz yet: learners go straight to the next lesson. Add questions below."}
             </span>
           </a>
         </aside>
@@ -231,13 +343,27 @@ export default async function AdminLesson({ params, searchParams }: { params: P;
   );
 }
 
-function SelectInForm({ label, defaultValue, options }: { label: string; defaultValue: string; options: { value: string; label: string }[] }) {
+function SelectInForm({
+  label,
+  defaultValue,
+  options,
+}: {
+  label: string;
+  defaultValue: string;
+  options: { value: string; label: string }[];
+}) {
   return (
     <div>
       <label htmlFor="a-kind" className="field-label">
         {label}
       </label>
-      <select id="a-kind" form="lesson-form" name="kind" defaultValue={defaultValue} className="input">
+      <select
+        id="a-kind"
+        form="lesson-form"
+        name="kind"
+        defaultValue={defaultValue}
+        className="input"
+      >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

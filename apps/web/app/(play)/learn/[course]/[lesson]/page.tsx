@@ -11,8 +11,8 @@ import { getPath, hasPlus, lessonBySlugs, publicQuestion } from "@/lib/learning"
 type P = Promise<{ course: string; lesson: string }>;
 type SP = Promise<{ step?: string }>;
 
-type HasContent = { questionCount: number; videoUrl: string | null; reading: string | null; practice: string | null };
-const hasContent = (l: HasContent) => l.questionCount > 0 || !!l.videoUrl || !!l.reading || !!l.practice;
+type HasContent = { questionCount: number; videoUrl: string | null; reading: string | null };
+const hasContent = (l: HasContent) => l.questionCount > 0 || !!l.videoUrl || !!l.reading;
 
 export async function generateMetadata({ params }: { params: P }): Promise<Metadata> {
   const { course, lesson } = await params;
@@ -44,7 +44,7 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
     );
   }
 
-  const study = !!(lesson.videoUrl || lesson.reading || lesson.practice);
+  const study = !!(lesson.videoUrl || lesson.reading);
   if (!questions.length && !study) {
     return (
       <Gate
@@ -72,9 +72,9 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
         minutes={lesson.minutes}
         videoUrl={lesson.videoUrl}
         reading={lesson.reading}
-        practice={lesson.practice}
         exitHref={pathHref}
         nextHref={nextHref}
+        nextLabel={next ? "Next lesson" : "Finish the course"}
         questionsHref={questions.length ? `${here}?step=questions` : null}
       />
     );

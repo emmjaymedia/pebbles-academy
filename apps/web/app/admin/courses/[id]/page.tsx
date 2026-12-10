@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowDown, ArrowUp, BookOpen, ClipboardList, ExternalLink, HelpCircle, PlayCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, ExternalLink, HelpCircle, PlayCircle } from "lucide-react";
 import { asc } from "@/lib/db";
 import { db, s } from "@/lib/db";
 import { questionCounts, requireAdmin } from "@/lib/admin";
@@ -123,7 +123,6 @@ export default async function AdminCourse({ params, searchParams }: { params: P;
                         <span className="flex items-center gap-2 text-muted" aria-label="Lesson content">
                           <PlayCircle className={l.videoUrl ? "size-4 text-action" : "size-4 opacity-30"} aria-label={l.videoUrl ? "Has video" : "No video"} />
                           <BookOpen className={l.reading ? "size-4 text-action" : "size-4 opacity-30"} aria-label={l.reading ? "Has reading" : "No reading"} />
-                          <ClipboardList className={l.practice ? "size-4 text-action" : "size-4 opacity-30"} aria-label={l.practice ? "Has practice" : "No practice"} />
                           <span className="inline-flex items-center gap-1 text-[0.8125rem]">
                             <HelpCircle className="size-4" aria-hidden /> {q}
                           </span>
