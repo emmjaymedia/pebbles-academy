@@ -60,8 +60,21 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
   const path = await getPath(user?.id ?? null, course.slug);
   const all = path?.modules.flatMap((m) => m.lessons) ?? [];
   const idx = all.findIndex((l) => l.id === lesson.id);
-  const next = all.slice(idx + 1).find((l) => (user ? l.state !== "done" : true) && hasContent(l) && !l.needsPlus);
+  const later = all.slice(idx + 1);
+  // The next lesson in course order that has something to learn (lessons still being made are skipped).
+  const next = later.find((l) => hasContent(l) && !l.needsPlus);
   const nextHref = next ? `/learn/${course.slug}/${next.slug}` : pathHref;
+  const moduleOf = (id: string) => path?.modules.find((m) => m.lessons.some((l) => l.id === id));
+  const nextModule = next ? moduleOf(next.id) : undefined;
+  const nextLabel = next
+    ? next.kind === "quiz"
+      ? "Next: module quiz"
+      : nextModule && nextModule.id !== moduleOf(lesson.id)?.id
+        ? `Start Module ${nextModule.position}`
+        : "Next lesson"
+    : later.length
+      ? "Back to the course"
+      : "Finish the course";
 
   if (study && step !== "questions") {
     return (
@@ -74,7 +87,7 @@ export default async function LessonPage({ params, searchParams }: { params: P; 
         reading={lesson.reading}
         exitHref={pathHref}
         nextHref={nextHref}
-        nextLabel={next ? "Next lesson" : "Finish the course"}
+        nextLabel={nextLabel}
         questionsHref={questions.length ? `${here}?step=questions` : null}
       />
     );
