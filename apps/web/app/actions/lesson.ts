@@ -5,7 +5,8 @@ import { db, s } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { getUser, safeNext } from "@/lib/auth";
 import { ensureEnrolled, hasPlus, recordActivity } from "@/lib/learning";
-import { isOpenFormat } from "@/lib/access";
+import { guestMode, isOpenFormat } from "@/lib/access";
+import { recordGuestLesson } from "@/lib/guest";
 
 /** The format of the course a lesson belongs to. */
 async function lessonAccess(lessonId: string) {
@@ -116,8 +117,14 @@ export async function completeLesson(
     .where(eq(s.lessons.id, lessonId))
     .limit(1);
   if (!lesson) throw new Error("Lesson not found");
-  if (!user)
-    return guestSummary(lessonId, lesson.xpReward, seconds, guestResults);
+  if (!user) {
+    const summary = await guestSummary(lessonId, lesson.xpReward, seconds, guestResults);
+    if (!guestMode()) return summary;
+    // Guest mode: progress is kept in this browser's cookie only, never in the database.
+    const [mod] = await db.select({ courseId: s.modules.courseId }).from(s.modules).where(eq(s.modules.id, lesson.moduleId)).limit(1);
+    const { streak, firstTime } = await recordGuestLesson(lessonId, mod?.courseId ?? null, summary.minutes, summary.xp);
+    return { ...summary, streak, firstTime };
+  }
 
   const [mod] = await db
     .select()
@@ -266,6 +273,6 @@ export async function finishStudyLesson(form: FormData) {
   const next = safeNext(String(form.get("next") ?? ""), "/courses");
   const minutes = Math.max(1, Math.min(60, Number(form.get("minutes")) || 5));
   const user = await getUser();
-  if (user && lessonId) await completeLesson(lessonId, minutes * 60);
+  if (lessonId && (user || guestMode())) await completeLesson(lessonId, minutes * 60);
   redirect(next);
 }

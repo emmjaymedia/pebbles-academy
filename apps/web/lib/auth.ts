@@ -58,10 +58,26 @@ export async function requireUser(next?: string): Promise<SessionUser> {
   const user = await getUser();
   if (!user) {
     // Guest mode: visitors have no accounts, so account pages send them to the courses. Admin pages still go to sign-in.
-    if (guestMode() && !next?.startsWith("/admin")) redirect("/courses");
+    if (guestMode() && !next?.startsWith("/admin")) redirect("/home");
     redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   }
   return user;
+}
+
+/**
+ * For the learner app screens. A signed-in user, or (guest mode) the guest whose progress lives
+ * in this browser. A visitor who has not started yet is sent through /start first.
+ */
+export async function requireViewer(next = "/home"): Promise<SessionUser> {
+  const user = await getUser();
+  if (user) return user;
+  if (guestMode()) {
+    const { readGuest, guestUser } = await import("./guest");
+    const g = await readGuest();
+    if (g) return guestUser(g);
+    redirect(`/start?next=${encodeURIComponent(next)}`);
+  }
+  return requireUser(next);
 }
 
 /** Anonymous id for the no-account "try a question" flow. */

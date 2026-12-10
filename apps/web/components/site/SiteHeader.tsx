@@ -30,12 +30,12 @@ export async function SiteHeader() {
               >
                 Log in
               </button>
-              <Link
-                href="/courses/ui-ux-fundamentals"
+              <a
+                href="/start"
                 className="btn btn-primary btn-sm lg:min-h-11 lg:px-4"
               >
                 Get started
-              </Link>
+              </a>
             </>
           ) : (
             <>

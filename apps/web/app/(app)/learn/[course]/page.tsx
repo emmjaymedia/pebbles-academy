@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import clsx from "clsx";
 import { BookOpen, Check, FlaskConical, Lock, Sparkles, Star, Target } from "lucide-react";
 import { ProgressBar } from "@/components/app/bits";
-import { requireUser } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { getPath } from "@/lib/learning";
+import { openAccess } from "@/lib/access";
 
 type P = Promise<{ course: string }>;
 
@@ -18,7 +19,7 @@ const ZIG = [0, -70, -20, 60, 20, -50];
 
 export default async function PathPage({ params }: { params: P }) {
   const { course: slug } = await params;
-  const user = await requireUser(`/learn/${slug}`);
+  const user = await requireViewer(`/learn/${slug}`);
   const path = await getPath(user.id, slug);
   if (!path) notFound();
   const { course, modules } = path;
@@ -51,9 +52,9 @@ export default async function PathPage({ params }: { params: P }) {
             <ol className="mt-8 flex flex-col items-center gap-6">
               {m.lessons.map((l) => {
                 const x = ZIG[n++ % ZIG.length]!;
-                const playable = l.questionCount > 0;
+                const playable = l.ready;
                 const href = `/learn/${course.slug}/${l.slug}`;
-                const clickable = l.state !== "locked";
+                const clickable = l.state !== "locked" && playable;
                 const Icon = l.state === "done" ? Check : l.state === "locked" ? Lock : l.kind === "quiz" ? Target : l.kind === "lab" ? FlaskConical : Star;
                 const node = (
                   <span
@@ -130,7 +131,7 @@ export default async function PathPage({ params }: { params: P }) {
               </li>
             ))}
           </ul>
-          {!path.plus && (
+          {!path.plus && !openAccess() && (
             <Link href="/plans" className="mt-6 flex items-center gap-2 rounded-2xl bg-[#FFF1D6] p-3 text-[0.875rem] font-medium">
               <Sparkles className="size-4 shrink-0 text-xp-edge" aria-hidden />
               Lessons marked with a star badge need Academy Plus.

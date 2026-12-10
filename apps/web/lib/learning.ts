@@ -2,11 +2,13 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, sql } from "@/lib/db";
 import { db, s } from "./db";
 import { todayInLagos } from "./format";
-import { isOpenFormat } from "./access";
+import { isOpenFormat, lessonReady } from "./access";
+import { GUEST_ID, readGuest } from "./guest";
 
 /* ── Entitlements ─────────────────────────────────── */
 
 export async function hasPlus(userId: string) {
+  if (userId === GUEST_ID) return false;
   const [sub] = await db
     .select({ id: s.subscriptions.id })
     .from(s.subscriptions)
@@ -43,6 +45,8 @@ export async function getPath(userId: string | null, slug: string) {
   if (!course) return null;
   const lessons = course.modules.flatMap((m) => m.lessons);
   const ids = lessons.map((l) => l.id);
+  const guest = userId === GUEST_ID ? await readGuest() : null;
+  if (guest) userId = null;
   const [progress, qCounts, plus] = await Promise.all([
     userId && ids.length
       ? db
@@ -59,7 +63,9 @@ export async function getPath(userId: string | null, slug: string) {
       : Promise.resolve([]),
     userId ? hasPlus(userId) : Promise.resolve(false),
   ]);
-  const done = new Set(progress.filter((p) => p.status === "completed").map((p) => p.lessonId));
+  const done = new Set(
+    guest ? guest.done.filter((id) => ids.includes(id)) : progress.filter((p) => p.status === "completed").map((p) => p.lessonId),
+  );
   const playable = new Map(qCounts.map((q) => [q.lessonId, q.n]));
 
   let currentFound = false;
@@ -71,10 +77,12 @@ export async function getPath(userId: string | null, slug: string) {
         state = "current";
         currentFound = true;
       } else state = "locked";
+      const questionCount = playable.get(l.id) ?? 0;
       return {
         ...l,
         state,
-        questionCount: playable.get(l.id) ?? 0,
+        questionCount,
+        ready: lessonReady({ ...l, questionCount }),
         needsPlus: !l.isFree && !plus && !isOpenFormat(course.format),
       };
     });
@@ -88,6 +96,18 @@ export async function getPath(userId: string | null, slug: string) {
 }
 
 export async function myCourses(userId: string) {
+  if (userId === GUEST_ID) {
+    const ids = (await readGuest())?.courses ?? [];
+    if (!ids.length) return [];
+    const found = await db.select().from(s.courses).where(inArray(s.courses.id, ids));
+    const out = [];
+    for (const id of ids) {
+      const course = found.find((c) => c.id === id);
+      const path = course && (await getPath(GUEST_ID, course.slug));
+      if (course && path) out.push({ course, startedAt: new Date(), savedOnly: false, path });
+    }
+    return out;
+  }
   const rows = await db
     .select({ course: s.courses, startedAt: s.enrollments.startedAt, savedOnly: s.enrollments.savedOnly })
     .from(s.enrollments)
@@ -103,6 +123,7 @@ export async function myCourses(userId: string) {
 }
 
 export async function ensureEnrolled(userId: string, courseId: string) {
+  if (userId === GUEST_ID) return;
   await db
     .insert(s.enrollments)
     .values({ userId, courseId })
@@ -119,6 +140,7 @@ function addDays(day: string, n: number) {
 
 /** Records learning time + XP for today (Lagos time) and updates the streak. */
 export async function recordActivity(userId: string, minutes: number, xp: number) {
+  if (userId === GUEST_ID) return;
   const today = todayInLagos();
   await db
     .insert(s.activityDays)
@@ -157,6 +179,19 @@ export async function weekActivity(userId: string) {
   const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = Monday
   const monday = addDays(today, -dow);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  if (userId === GUEST_ID) {
+    const g = await readGuest();
+    const minutes = (d: string) => g?.days[d] ?? 0;
+    return {
+      days: days.map((d, i) => ({
+        day: d,
+        label: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][i]!,
+        short: ["M", "T", "W", "T", "F", "S", "S"][i]!,
+        state: minutes(d) > 0 ? ("done" as const) : d === today ? ("today" as const) : ("empty" as const),
+      })),
+      minutesToday: minutes(today),
+    };
+  }
   const rows = await db
     .select()
     .from(s.activityDays)

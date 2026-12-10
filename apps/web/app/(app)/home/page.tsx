@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Calendar, ChevronRight, Shield, Sparkles, PenTool, Network } from "lucide-react";
 import { PebbleTile } from "@/components/site/blocks";
 import { ProgressBar, StreakCard } from "@/components/app/bits";
-import { requireUser } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
+import { isGuest } from "@/lib/guest";
+import { readyCourseIds } from "@/lib/catalogue";
 import { listCohorts, listCourses } from "@/lib/catalogue";
 import { myCourses, weekActivity } from "@/lib/learning";
 import { formatDate, formatLabel } from "@/lib/format";
@@ -11,16 +13,20 @@ import { formatDate, formatLabel } from "@/lib/format";
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
-  const user = await requireUser("/home");
+  const user = await requireViewer("/home");
   const [mine, week, all, cohorts] = await Promise.all([myCourses(user.id), weekActivity(user.id), listCourses(), listCohorts()]);
   const active = mine.filter((m) => !m.savedOnly || m.path.completed > 0);
-  const resume = active.find((m) => m.path.current && m.path.current.questionCount > 0) ?? null;
+  const resume = active.find((m) => m.path.current && m.path.current.ready) ?? null;
+  const guest = isGuest(user);
+  const ready = await readyCourseIds();
   const first = user.name.split(" ")[0] || "there";
   const goal = user.dailyGoalMinutes;
   const left = Math.max(0, goal - week.minutesToday);
 
   const interestPick =
-    all.find((c) => c.subjectId === (user.interests[0] ?? "design") && c.format === "bite_size") ?? all[0]!;
+    all.find((c) => (!ready || ready.has(c.id)) && c.subjectId === (user.interests[0] ?? "design") && c.format === "bite_size") ??
+    all.find((c) => !ready || ready.has(c.id)) ??
+    all[0]!;
   const startCourse = resume?.path.course ?? interestPick;
   const mineIds = new Set(mine.map((m) => m.course.id));
   const recommended = all.filter((c) => !mineIds.has(c.id) && c.id !== startCourse.id).slice(0, 3);
@@ -29,7 +35,7 @@ export default async function HomePage() {
   return (
     <div className="grid gap-8 xl:grid-cols-[1fr_340px]">
       <div className="min-w-0">
-        <h1 className="t-h1 !text-[clamp(1.75rem,1.4rem+1.4vw,2.25rem)]">Welcome back, {first}</h1>
+        <h1 className="t-h1 !text-[clamp(1.75rem,1.4rem+1.4vw,2.25rem)]">{guest ? (user.xp ? "Welcome back" : "Welcome to Pebbles") : `Welcome back, ${first}`}</h1>
         <p className="mt-2 text-muted">
           {left > 0
             ? `You’re ${left} ${left === 1 ? "minute" : "minutes"} from today’s goal.${user.streakDays ? ` Keep your ${user.streakDays}-day streak going.` : ""}`
@@ -52,7 +58,7 @@ export default async function HomePage() {
             <p className="mt-2 text-[0.9375rem] text-white/85">
               {resume
                 ? `${resume.course.title} · ${resume.path.completed} of ${resume.path.total} done`
-                : `${formatLabel[startCourse.format]} · ${startCourse.unitLabel} · first lessons free`}
+                : `${formatLabel[startCourse.format]} · ${startCourse.unitLabel}${guest ? "" : " · first lessons free"}`}
             </p>
             {resume && <ProgressBar value={resume.path.pct} tone="white" className="mt-4" label="Course progress" />}
             <div className="mt-6 flex flex-wrap gap-3">

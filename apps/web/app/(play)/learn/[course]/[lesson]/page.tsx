@@ -45,7 +45,7 @@ export default async function LessonPage({
   const open = isOpenFormat(course.format);
   const user = open ? await getUser() : await requireUser(here);
   const pathHref =
-    user && !guestMode() ? `/learn/${course.slug}` : `/courses/${course.slug}`;
+    user || guestMode() ? `/learn/${course.slug}` : `/courses/${course.slug}`;
 
   if (!open && !lesson.isFree && !(user && (await hasPlus(user.id)))) {
     return (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { BookOpen, CalendarDays, Compass, Home, User } from "lucide-react";
+import { BookOpen, CalendarDays, Compass, Home, LogOut, User } from "lucide-react";
 
 export const appLinks = [
   { href: "/home", label: "Home", short: "Home", icon: Home, match: ["/home"] },
@@ -18,7 +18,7 @@ function useActive() {
   return (m: string[]) => m.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : p + "/") || path.startsWith(p));
 }
 
-export function SidebarLinks() {
+export function SidebarLinks({ logout }: { logout?: () => Promise<void> }) {
   const isActive = useActive();
   return (
     <nav aria-label="App" className="mt-6 space-y-1">
@@ -39,6 +39,14 @@ export function SidebarLinks() {
           </Link>
         );
       })}
+      {logout && (
+        <form action={logout}>
+          <button className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-bold text-ink transition-colors hover:bg-section">
+            <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
+            Log out
+          </button>
+        </form>
+      )}
     </nav>
   );
 }

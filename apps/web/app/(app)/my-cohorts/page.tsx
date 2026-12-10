@@ -3,7 +3,7 @@ import Link from "next/link";
 import { and, eq, inArray } from "@/lib/db";
 import { Calendar } from "lucide-react";
 import { PageTitle } from "@/components/app/bits";
-import { requireUser } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { listCohorts } from "@/lib/catalogue";
 import { db, s } from "@/lib/db";
 import { formatDate, naira } from "@/lib/format";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Cohorts" };
 const statusLabel = { held: "Seat held — pay to confirm", paid: "You’re in", waitlisted: "On the waitlist", released: "Released" } as const;
 
 export default async function MyCohortsPage() {
-  const user = await requireUser("/my-cohorts");
+  const user = await requireViewer("/my-cohorts");
   const [seats, cohorts] = await Promise.all([
     db
       .select({ seat: s.cohortSeats, cohort: s.cohorts })

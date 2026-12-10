@@ -99,12 +99,12 @@ export default async function CoursePage({ params }: { params: P }) {
               firstReady ? (
                 <>
                   <h2 className="t-title">Free</h2>
-                  <Link
-                    href={`/learn/${course.slug}/${firstReady.slug}`}
+                  <a
+                    href={`/start?next=${encodeURIComponent(`/learn/${course.slug}`)}`}
                     className="btn btn-primary btn-block mt-5"
                   >
                     Start learning
-                  </Link>
+                  </a>
                 </>
               ) : (
                 <>

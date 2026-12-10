@@ -3,6 +3,8 @@ import { Flame, Search, Sparkles, Zap } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import type { SessionUser } from "@/lib/auth";
 import { initials } from "@/lib/format";
+import { openAccess } from "@/lib/access";
+import { signOutAction } from "@/app/actions/auth";
 import { SidebarLinks, TabBar } from "./AppNav";
 
 export function AppShell({ user, plus, children }: { user: SessionUser; plus: boolean; children: React.ReactNode }) {
@@ -13,8 +15,8 @@ export function AppShell({ user, plus, children }: { user: SessionUser; plus: bo
       </a>
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line-soft bg-white px-4 py-6 lg:flex">
         <Logo href="/home" className="px-2" />
-        <SidebarLinks />
-        {!plus && (
+        <SidebarLinks logout={signOutAction} />
+        {!plus && !openAccess() && (
           <div className="mt-auto rounded-2xl bg-section p-4">
             <Sparkles className="size-5 text-action" aria-hidden />
             <p className="mt-2 font-bold">Academy Plus</p>

@@ -3,16 +3,18 @@ import Link from "next/link";
 import { and, eq, sql } from "@/lib/db";
 import { Award, BookOpen, ChevronRight, Flame, Settings, Sparkles, Zap } from "lucide-react";
 import { StreakCard } from "@/components/app/bits";
-import { requireUser } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db, s } from "@/lib/db";
 import { activeSubscription, weekActivity } from "@/lib/learning";
 import { formatDate, initials } from "@/lib/format";
 import { signOutAction } from "@/app/actions/auth";
+import { isGuest, readGuest } from "@/lib/guest";
+import { openAccess } from "@/lib/access";
 
 export const metadata: Metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
-  const user = await requireUser("/profile");
+  const user = await requireViewer("/profile");
   const [week, sub, [{ lessons } = { lessons: 0 }]] = await Promise.all([
     weekActivity(user.id),
     activeSubscription(user.id),
@@ -21,11 +23,13 @@ export default async function ProfilePage() {
       .from(s.lessonProgress)
       .where(and(eq(s.lessonProgress.userId, user.id), eq(s.lessonProgress.status, "completed"))),
   ]);
+  const guest = isGuest(user);
+  const lessonsDone = guest ? ((await readGuest())?.done.length ?? 0) : lessons;
 
   const stats = [
     { icon: <Flame className="size-5 fill-streak text-streak" />, v: user.streakDays, l: "Day streak" },
     { icon: <Zap className="size-5 fill-xp text-xp" />, v: user.xp.toLocaleString("en-NG"), l: "Total XP" },
-    { icon: <BookOpen className="size-5 text-action" />, v: lessons, l: "Lessons done" },
+    { icon: <BookOpen className="size-5 text-action" />, v: lessonsDone, l: "Lessons done" },
     { icon: <Award className="size-5 text-success" />, v: 0, l: "Certificates" },
   ];
 
@@ -39,9 +43,11 @@ export default async function ProfilePage() {
             {[user.nickname && `@${user.nickname}`, user.city, `Joined ${formatDate(user.createdAt, { month: "short", year: "numeric" })}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <Link href="/settings" className="btn btn-secondary btn-sm">
-          <Settings className="size-4" aria-hidden /> Settings
-        </Link>
+        {!guest && (
+          <Link href="/settings" className="btn btn-secondary btn-sm">
+            <Settings className="size-4" aria-hidden /> Settings
+          </Link>
+        )}
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -56,7 +62,7 @@ export default async function ProfilePage() {
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <StreakCard streak={user.streakDays} days={week.days} />
-        <Link href={sub ? "/settings/plan" : "/plans"} className="card flex items-center gap-4 p-5 hover:ring-1 hover:ring-line">
+        {!openAccess() && <Link href={sub ? "/settings/plan" : "/plans"} className="card flex items-center gap-4 p-5 hover:ring-1 hover:ring-line">
           <span className="grid size-12 place-items-center rounded-xl bg-action-soft text-action">
             <Sparkles className="size-6" aria-hidden />
           </span>
@@ -71,7 +77,7 @@ export default async function ProfilePage() {
             </span>
           </span>
           <ChevronRight className="size-5 text-muted" aria-hidden />
-        </Link>
+        </Link>}
       </div>
 
       <form action={signOutAction} className="mt-10 text-center">

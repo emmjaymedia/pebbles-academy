@@ -62,12 +62,12 @@ export default async function TryResultPage({
           )}
           <div className="mt-7 flex flex-col gap-3">
             {guest ? (
-              <Link
-                href="/courses/ui-ux-fundamentals"
+              <a
+                href="/start?next=%2Flearn%2Fui-ux-fundamentals"
                 className="btn btn-primary btn-block"
               >
                 Start UI/UX Fundamentals
-              </Link>
+              </a>
             ) : user ? (
               <Link
                 href="/learn/ui-ux-fundamentals"

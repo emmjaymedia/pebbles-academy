@@ -102,12 +102,12 @@ export function MobileMenu({
                 </Link>
               ) : guest ? (
                 <>
-                  <Link
-                    href="/courses/ui-ux-fundamentals"
+                  <a
+                    href="/start"
                     className="btn btn-primary btn-block"
                   >
                     Get started
-                  </Link>
+                  </a>
                   <button
                     type="button"
                     disabled

@@ -990,7 +990,7 @@ function Complete({
               </div>
             ))}
           </div>
-          {!summary.guest && (
+          {summary.streak > 0 && (
             <div className="card-md mt-3 flex items-center gap-3 p-4 text-left">
               <Flame className="size-6 fill-streak text-streak" aria-hidden />
               <p className="font-bold">

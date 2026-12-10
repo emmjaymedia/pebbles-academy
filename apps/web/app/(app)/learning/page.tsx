@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PebbleTile } from "@/components/site/blocks";
 import { PageTitle, ProgressBar } from "@/components/app/bits";
-import { requireUser } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { myCourses } from "@/lib/learning";
 import { formatLabel } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My learning" };
 
 export default async function LearningPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const user = await requireUser("/learning");
+  const user = await requireViewer("/learning");
   const { saved } = await searchParams;
   const mine = await myCourses(user.id);
-  const inProgress = mine.filter((m) => m.path.completed > 0 && m.path.pct < 100);
-  const savedList = mine.filter((m) => m.path.completed === 0);
+  const inProgress = mine.filter((m) => m.path.pct < 100 && (m.path.completed > 0 || !m.savedOnly));
+  const savedList = mine.filter((m) => m.path.completed === 0 && m.savedOnly);
   const done = mine.filter((m) => m.path.pct === 100);
 
   return (
