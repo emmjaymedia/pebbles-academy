@@ -637,12 +637,22 @@ function Complete({ summary, lessonTitle, courseTitle, nextHref, exitHref, xp }:
               </div>
             ))}
           </div>
-          <div className="card-md mt-3 flex items-center gap-3 p-4 text-left">
-            <Flame className="size-6 fill-streak text-streak" aria-hidden />
-            <p className="font-bold">
-              {summary.streak}-day streak{summary.streak > 1 ? " — keep it going!" : " — you’ve started!"}
-            </p>
-          </div>
+          {summary.guest ? (
+            <div className="card-md mt-3 flex flex-wrap items-center gap-3 p-4 text-left">
+              <Flame className="size-6 fill-streak text-streak" aria-hidden />
+              <p className="flex-1 font-bold">Want to keep your XP and start a streak?</p>
+              <Link href={`/signup?next=${encodeURIComponent(nextHref)}`} className="btn btn-secondary btn-sm">
+                Create a free account
+              </Link>
+            </div>
+          ) : (
+            <div className="card-md mt-3 flex items-center gap-3 p-4 text-left">
+              <Flame className="size-6 fill-streak text-streak" aria-hidden />
+              <p className="font-bold">
+                {summary.streak}-day streak{summary.streak > 1 ? " — keep it going!" : " — you’ve started!"}
+              </p>
+            </div>
+          )}
         </div>
       </main>
       <div className="sticky bottom-0 border-t border-line-soft bg-white">

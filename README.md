@@ -53,7 +53,9 @@ packages/tokens     Design tokens (Direction A) for web (CSS) and mobile (TS)
 - **Under-18s** — date of birth decides; learners under 18 enter a guardian’s phone or email and wait for approval (`guardian_consents`). In preview mode a button stands in for the guardian’s approval link.
 - **Grading** — answers never reach the browser. Each answer is graded by a server action and stored in `attempts`; lesson accuracy and XP are computed from those records, not from the client.
 - **Streaks** — activity is recorded per day in Lagos time; one missed day automatically uses a streak freeze.
-- **Access** — the first lessons of each course are free (`lessons.is_free`); the rest need an active Academy Plus subscription.
+- **Access** — testing mode (default): every bite-size lesson is open to everyone, with no sign-in and no Plus. Guests can finish lessons; signing up saves progress. Set `ACCESS_MODE=paid` to bring back sign-in and the paywall, where the first lessons of each course are free (`lessons.is_free`) and the rest need an active Academy Plus subscription.
+- **Lessons** — a lesson can have a video, a Markdown reading and a Markdown practice task (`lessons.video_url`, `reading`, `practice`), shown before its interactive questions.
+- **Admin** — `/admin` lets admins add, edit, reorder and remove courses, modules and lessons, upload lesson videos and write readings. Admins are users with role `admin` or an email listed in `ADMIN_EMAILS`. Videos upload from the browser straight to Vercel Blob (`BLOB_READ_WRITE_TOKEN`).
 - **Payments** — checkout supports card, bank transfer and USSD. With `PAYMENTS_MODE` not set to `live`, it runs in **test mode** (no money moves; you can simulate success or a decline). Paystack/Flutterwave plug into `app/actions/payments.ts`.
 
 ## Environment
@@ -71,5 +73,7 @@ Every deploy applies new migrations and seeds an empty database. Functions run i
 ## Status
 
 Built: public website (W01–W08), sign-up/log-in/onboarding, learning path, lesson player (choose, order, concept steps, hints, theory, “Why?”, retry-at-end, report a problem), lesson completion with XP and streaks, explore/search, my learning, cohort seat holds, profile, settings, plans and checkout (test mode).
+
+Also built: admin tools for courses, modules, lessons, videos and readings (`/admin`), and open access for bite-size courses while testing.
 
 Next up: SMS + payment providers, sponsor codes, certificates, offline downloads, video lessons, instructor tools (I01–I09), admin tools (D01–D10), and the Expo mobile app.

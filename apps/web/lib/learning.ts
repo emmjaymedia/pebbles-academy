@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, sql } from "@/lib/db";
 import { db, s } from "./db";
 import { todayInLagos } from "./format";
+import { isOpenFormat } from "./access";
 
 /* ── Entitlements ─────────────────────────────────── */
 
@@ -74,7 +75,7 @@ export async function getPath(userId: string | null, slug: string) {
         ...l,
         state,
         questionCount: playable.get(l.id) ?? 0,
-        needsPlus: !l.isFree && !plus,
+        needsPlus: !l.isFree && !plus && !isOpenFormat(course.format),
       };
     });
     const doneCount = ls.filter((l) => l.state === "done").length;

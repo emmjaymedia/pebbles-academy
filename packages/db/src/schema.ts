@@ -160,6 +160,12 @@ export const lessons = pgTable("lessons", {
   minutes: integer("minutes").notNull().default(5),
   isFree: boolean("is_free").notNull().default(false),
   xpReward: integer("xp_reward").notNull().default(20),
+  /** Lesson video (Vercel Blob or any https URL), shown before the questions. */
+  videoUrl: text("video_url"),
+  /** The lesson's reading, in Markdown. */
+  reading: text("reading"),
+  /** The practice task / project step, in Markdown. */
+  practice: text("practice"),
 });
 
 /**

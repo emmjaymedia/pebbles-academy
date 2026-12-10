@@ -7,6 +7,7 @@ import { LessonIcon } from "@/components/site/LessonIcon";
 import { getCourse, listPlans } from "@/lib/catalogue";
 import { formatLabel, initials, naira } from "@/lib/format";
 import { saveCourseAction } from "@/app/actions/learning";
+import { isOpenFormat } from "@/lib/access";
 
 const heroTone: Record<string, string> = {
   design: "bg-[#E8E0FF]",
@@ -37,6 +38,7 @@ export default async function CoursePage({ params }: { params: P }) {
   const monthly = plans.find((p) => p.id === "plus_monthly");
   const firstLesson = course.modules[0]?.lessons[0];
   const unit = course.format === "expert" ? "videos" : "lessons";
+  const open = isOpenFormat(course.format);
 
   return (
     <>
@@ -73,16 +75,25 @@ export default async function CoursePage({ params }: { params: P }) {
           </div>
 
           <aside className="card h-fit p-6 shadow-e2 lg:mt-8">
-            <h2 className="t-title">First {course.freeCount} {unit} free</h2>
-            {monthly && (
-              <p className="mt-2 text-[0.9375rem] text-muted">
-                Then included in Academy Plus · {naira(monthly.priceKobo)}/month (example price)
-              </p>
+            {open ? (
+              <>
+                <h2 className="t-title">Free while we’re testing</h2>
+                <p className="mt-2 text-[0.9375rem] text-muted">Every {unit.slice(0, -1)} in this course is free. No account needed.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="t-title">First {course.freeCount} {unit} free</h2>
+                {monthly && (
+                  <p className="mt-2 text-[0.9375rem] text-muted">
+                    Then included in Academy Plus · {naira(monthly.priceKobo)}/month (example price)
+                  </p>
+                )}
+              </>
             )}
             <div className="mt-5 flex flex-col gap-3">
               {firstLesson && (
                 <Link href={`/learn/${course.slug}/${firstLesson.slug}`} className="btn btn-primary btn-block">
-                  Start free lesson
+                  {open ? "Start learning" : "Start free lesson"}
                 </Link>
               )}
               <form action={saveCourseAction}>
@@ -93,7 +104,11 @@ export default async function CoursePage({ params }: { params: P }) {
             <CheckList
               className="mt-5"
               size="sm"
-              items={["No card needed to start", "Download lessons for offline", "Cancel any time in one step"]}
+              items={
+                open
+                  ? ["No sign-up needed", "Create a free account to save your progress", "Short lessons you can finish anywhere"]
+                  : ["No card needed to start", "Download lessons for offline", "Cancel any time in one step"]
+              }
             />
           </aside>
         </div>
@@ -128,9 +143,16 @@ export default async function CoursePage({ params }: { params: P }) {
                           <LessonIcon kind={l.kind} />
                         </span>
                         <span className="flex-1">
-                          {l.title} · {l.minutes} min
+                          {open ? (
+                            <Link href={`/learn/${course.slug}/${l.slug}`} className="hover:text-action hover:underline">
+                              {l.title}
+                            </Link>
+                          ) : (
+                            l.title
+                          )}{" "}
+                          · {l.minutes} min
                         </span>
-                        {l.isFree && <span className="tag tag-success">Free</span>}
+                        {(open || l.isFree) && <span className="tag tag-success">Free</span>}
                       </li>
                     ))}
                   </ul>

@@ -3,10 +3,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Hourglass, Lock, X } from "lucide-react";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
-import { requireUser } from "@/lib/auth";
+import { LessonStudy } from "@/components/lesson/LessonStudy";
+import { getUser, requireUser } from "@/lib/auth";
+import { isOpenFormat } from "@/lib/access";
 import { getPath, hasPlus, lessonBySlugs, publicQuestion } from "@/lib/learning";
 
 type P = Promise<{ course: string; lesson: string }>;
+type SP = Promise<{ step?: string }>;
+
+type HasContent = { questionCount: number; videoUrl: string | null; reading: string | null; practice: string | null };
+const hasContent = (l: HasContent) => l.questionCount > 0 || !!l.videoUrl || !!l.reading || !!l.practice;
 
 export async function generateMetadata({ params }: { params: P }): Promise<Metadata> {
   const { course, lesson } = await params;
@@ -14,27 +20,32 @@ export async function generateMetadata({ params }: { params: P }): Promise<Metad
   return { title: found ? `${found.lesson.title} · ${found.course.title}` : "Lesson" };
 }
 
-export default async function LessonPage({ params }: { params: P }) {
+export default async function LessonPage({ params, searchParams }: { params: P; searchParams: SP }) {
   const { course: courseSlug, lesson: lessonSlug } = await params;
-  const user = await requireUser(`/learn/${courseSlug}/${lessonSlug}`);
+  const { step } = await searchParams;
+  const here = `/learn/${courseSlug}/${lessonSlug}`;
   const found = await lessonBySlugs(courseSlug, lessonSlug);
   if (!found) notFound();
   const { lesson, course, questions } = found;
-  const pathHref = `/learn/${course.slug}`;
+  // Testing mode: bite-size courses are open to everyone, signed in or not.
+  const open = isOpenFormat(course.format);
+  const user = open ? await getUser() : await requireUser(here);
+  const pathHref = user ? `/learn/${course.slug}` : `/courses/${course.slug}`;
 
-  if (!lesson.isFree && !(await hasPlus(user.id))) {
+  if (!open && !lesson.isFree && !(user && (await hasPlus(user.id)))) {
     return (
       <Gate
         exit={pathHref}
         icon={<Lock className="size-9" aria-hidden />}
         title="This lesson is part of Academy Plus"
         body={`You’ve finished the free lessons in ${course.title}. Upgrade to keep going — every course, certificates and offline downloads.`}
-        cta={{ href: `/plans?from=${encodeURIComponent(`/learn/${course.slug}/${lesson.slug}`)}`, label: "See plans" }}
+        cta={{ href: `/plans?from=${encodeURIComponent(here)}`, label: "See plans" }}
       />
     );
   }
 
-  if (!questions.length) {
+  const study = !!(lesson.videoUrl || lesson.reading || lesson.practice);
+  if (!questions.length && !study) {
     return (
       <Gate
         exit={pathHref}
@@ -46,11 +57,28 @@ export default async function LessonPage({ params }: { params: P }) {
     );
   }
 
-  const path = await getPath(user.id, course.slug);
+  const path = await getPath(user?.id ?? null, course.slug);
   const all = path?.modules.flatMap((m) => m.lessons) ?? [];
   const idx = all.findIndex((l) => l.id === lesson.id);
-  const next = all.slice(idx + 1).find((l) => l.state !== "done");
-  const nextHref = next && next.questionCount > 0 && !next.needsPlus ? `/learn/${course.slug}/${next.slug}` : pathHref;
+  const next = all.slice(idx + 1).find((l) => (user ? l.state !== "done" : true) && hasContent(l) && !l.needsPlus);
+  const nextHref = next ? `/learn/${course.slug}/${next.slug}` : pathHref;
+
+  if (study && step !== "questions") {
+    return (
+      <LessonStudy
+        lessonId={lesson.id}
+        title={lesson.title}
+        courseTitle={course.title}
+        minutes={lesson.minutes}
+        videoUrl={lesson.videoUrl}
+        reading={lesson.reading}
+        practice={lesson.practice}
+        exitHref={pathHref}
+        nextHref={nextHref}
+        questionsHref={questions.length ? `${here}?step=questions` : null}
+      />
+    );
+  }
 
   return (
     <LessonPlayer
@@ -59,7 +87,7 @@ export default async function LessonPage({ params }: { params: P }) {
       lessonTitle={lesson.title}
       courseTitle={course.title}
       questions={questions.map(publicQuestion)}
-      exitHref={pathHref}
+      exitHref={study ? here : pathHref}
       nextHref={nextHref}
       startXp={0}
     />
