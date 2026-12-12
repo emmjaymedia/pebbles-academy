@@ -298,41 +298,44 @@ function OutlinePanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Course + overall progress */}
-      <div className="border-b border-line-soft px-5 pb-5 pt-5">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="t-overline">Course outline</p>
-            <h2 className="t-title mt-1 line-clamp-2">{data.courseTitle}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={
-              mode === "drawer" ? "Close course outline" : "Hide course outline"
-            }
-            title={mode === "drawer" ? "Close" : "Hide outline"}
-            className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-section hover:text-ink"
-          >
-            {mode === "drawer" ? (
-              <X className="size-6" aria-hidden />
-            ) : (
-              <PanelLeftClose className="size-5" aria-hidden />
-            )}
-          </button>
+      {/* Course title: the same height as the lesson's top bar, so their edges line up */}
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line-soft pl-5 pr-3 sm:h-[72px]">
+        <div className="min-w-0 flex-1">
+          <p className="text-[0.75rem] font-bold text-action">Course outline</p>
+          <h2 className="truncate text-[0.9375rem] font-bold text-ink" title={data.courseTitle}>
+            {data.courseTitle}
+          </h2>
         </div>
-        <ProgressBar
-          value={view.pct}
-          tone={view.pct === 100 ? "success" : "action"}
-          className="mt-4"
-          label="Course progress"
-        />
-        <p className="mt-2 flex items-center justify-between text-[0.8125rem] text-muted">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={
+            mode === "drawer" ? "Close course outline" : "Hide course outline"
+          }
+          title={mode === "drawer" ? "Close" : "Hide outline"}
+          className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-section hover:text-ink"
+        >
+          {mode === "drawer" ? (
+            <X className="size-6" aria-hidden />
+          ) : (
+            <PanelLeftClose className="size-5" aria-hidden />
+          )}
+        </button>
+      </div>
+
+      {/* Overall progress */}
+      <div className="shrink-0 border-b border-line-soft px-5 py-4">
+        <p className="mb-2 flex items-baseline justify-between text-[0.8125rem] text-muted">
           <span>
             {view.completed} of {view.total} lessons done
           </span>
           <span className="font-bold text-ink">{view.pct}%</span>
         </p>
+        <ProgressBar
+          value={view.pct}
+          tone={view.pct === 100 ? "success" : "action"}
+          label="Course progress"
+        />
       </div>
 
       {/* Modules and lessons */}
