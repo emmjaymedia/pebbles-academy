@@ -334,3 +334,26 @@ body {
 .prose-lesson th, .prose-lesson td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
 .prose-lesson th { font-weight: 700; background: var(--color-section); }
 .prose-lesson img { display: block; max-width: 100%; max-height: 640px; height: auto; margin: 1rem auto; border-radius: 1rem; border: 1px solid var(--color-line-soft); background: #fff; }
+
+/* Course outline drawer (lesson screen, small screens) */
+.outline-drawer {
+  margin-right: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .outline-drawer[open] {
+    animation: outline-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .outline-drawer[open]::backdrop {
+    animation: outline-fade 220ms ease-out;
+  }
+}
+@keyframes outline-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes outline-fade {
+  from {
+    opacity: 0;
+  }
+}

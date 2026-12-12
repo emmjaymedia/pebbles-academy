@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Hourglass, Lock, X } from "lucide-react";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { LessonStudy } from "@/components/lesson/LessonStudy";
+import { LessonFrame } from "@/components/lesson/CourseOutline";
 import { getUser, requireUser } from "@/lib/auth";
 import { guestMode, isOpenFormat, lessonReady } from "@/lib/access";
 import {
@@ -12,6 +13,8 @@ import {
   lessonBySlugs,
   publicQuestion,
 } from "@/lib/learning";
+import { GUEST_ID, readGuest } from "@/lib/guest";
+import { buildOutline, lessonWhere } from "@/lib/outline";
 
 type P = Promise<{ course: string; lesson: string }>;
 type SP = Promise<{ step?: string }>;
@@ -82,7 +85,10 @@ export default async function LessonPage({
     );
   }
 
-  const path = await getPath(user?.id ?? null, course.slug);
+  // Guests keep their progress in this browser, so read it from there.
+  const viewerId =
+    user?.id ?? (guestMode() && (await readGuest()) ? GUEST_ID : null);
+  const path = await getPath(viewerId, course.slug);
   const all = path?.modules.flatMap((m) => m.lessons) ?? [];
   const idx = all.findIndex((l) => l.id === lesson.id);
   const later = all.slice(idx + 1);
@@ -102,9 +108,25 @@ export default async function LessonPage({
       ? "Back to the course"
       : "Finish the course";
 
-  if (study && step !== "questions") {
-    return (
+  const onQuestions = !study || step === "questions";
+  // The course outline beside the lesson, built from the course itself, so every course gets it.
+  const frame = (children: React.ReactNode) =>
+    path ? (
+      <LessonFrame
+        outline={buildOutline(path, pathHref)}
+        viewing={lesson.id}
+        step={onQuestions ? "questions" : "study"}
+      >
+        {children}
+      </LessonFrame>
+    ) : (
+      children
+    );
+
+  if (!onQuestions) {
+    return frame(
       <LessonStudy
+        where={path ? lessonWhere(path, lesson.id) : null}
         lessonId={lesson.id}
         title={lesson.title}
         courseTitle={course.title}
@@ -115,11 +137,11 @@ export default async function LessonPage({
         nextHref={nextHref}
         nextLabel={nextLabel}
         questionsHref={questions.length ? `${here}?step=questions` : null}
-      />
+      />,
     );
   }
 
-  return (
+  return frame(
     <LessonPlayer
       mode="lesson"
       lessonId={lesson.id}
@@ -129,7 +151,7 @@ export default async function LessonPage({
       exitHref={study ? here : pathHref}
       nextHref={nextHref}
       startXp={0}
-    />
+    />,
   );
 }
 

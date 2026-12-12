@@ -2,11 +2,14 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, PlayCircle, X } from "lucide-react";
 import { Markdown } from "./Markdown";
 import { finishStudyLesson } from "@/app/actions/lesson";
+import { OutlineButton } from "./CourseOutline";
 
 type Props = {
   lessonId: string;
   title: string;
   courseTitle: string;
+  /** Where this lesson sits in the course, e.g. "Module 2 · Lesson 3 of 8". */
+  where?: string | null;
   minutes: number;
   videoUrl: string | null;
   reading: string | null;
@@ -31,9 +34,15 @@ export function LessonStudy(p: Props) {
           >
             <X className="size-6" />
           </Link>
-          <p className="truncate text-[0.9375rem] font-bold text-muted">
-            {p.courseTitle}
-          </p>
+          <OutlineButton />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[0.9375rem] font-bold text-ink">
+              {p.courseTitle}
+            </p>
+            {p.where && (
+              <p className="truncate text-[0.8125rem] text-muted">{p.where}</p>
+            )}
+          </div>
         </div>
       </header>
 

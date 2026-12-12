@@ -28,6 +28,7 @@ import {
   type LessonSummary,
 } from "@/app/actions/lesson";
 import { TapScreen } from "./TapScreen";
+import { OutlineButton, useOutline } from "./CourseOutline";
 
 type Mode = "lesson" | "try";
 
@@ -77,6 +78,15 @@ export function LessonPlayer(props: Props) {
   const correctCount = useRef(0);
   /** First-try result per question, so a guest's score can be shown without saving anything. */
   const firstTry = useRef<Record<string, boolean>>({});
+  const outline = useOutline();
+  // Leaving through the course outline mid-lesson asks first, like the close button does.
+  const inProgress = useRef(false);
+  inProgress.current =
+    !summary && (pos > 0 || result !== null || choice !== null || tap !== null);
+  useEffect(() => {
+    outline?.setGuard(() => inProgress.current);
+    return () => outline?.setGuard(null);
+  }, [outline]);
 
   // Reset per-question state when the question changes
   useEffect(() => {
@@ -144,6 +154,7 @@ export function LessonPlayer(props: Props) {
           firstTry.current,
         );
         setSummary(sum);
+        outline?.markDone(props.lessonId);
       } catch (e) {
         setError(
           e instanceof Error
@@ -176,6 +187,7 @@ export function LessonPlayer(props: Props) {
           >
             <X className="size-6" />
           </button>
+          {mode === "lesson" && <OutlineButton className="-ml-2 sm:-ml-3" />}
           <div
             className="h-2.5 flex-1 overflow-hidden rounded-full bg-line-soft"
             role="progressbar"
@@ -930,6 +942,7 @@ function Complete({
           >
             <X className="size-6" />
           </Link>
+          <OutlineButton className="-ml-3" />
           <div className="h-2.5 flex-1 rounded-full bg-action" aria-hidden />
           <span className="inline-flex items-center gap-1 text-[0.9375rem] font-bold">
             <Zap className="size-[18px] fill-xp text-xp" aria-hidden /> {xp}
