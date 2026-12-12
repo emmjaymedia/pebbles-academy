@@ -22,6 +22,11 @@ export type ContentLesson = {
   reading?: string;
   /** When given, replaces all of the lesson's questions. */
   questions?: ContentQuestion[];
+  /**
+   * Adds the lesson when the course doesn't have it yet: to the module at this position (1-based),
+   * right after the lesson `after` (or at the end of the module).
+   */
+  create?: { module: number; title: string; kind: "interactive" | "video" | "quiz" | "lab"; after?: string };
 };
 
 /**

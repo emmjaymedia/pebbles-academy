@@ -253,6 +253,7 @@ export const catalogue: SeedCourse[] = [
           { slug: "spacing-scale", title: "A spacing scale", minutes: 5 },
           { slug: "alignment", title: "Alignment", minutes: 5 },
           { slug: "layout-lab", title: "Lab: fix a checkout screen", kind: "lab", minutes: 15 },
+          { slug: "module-2-quiz", title: "Module quiz", kind: "quiz", minutes: 5 },
         ],
       },
       {
